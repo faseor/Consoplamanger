@@ -171,7 +171,7 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 
 		onDraw(g) {
 			function drawTile(g, tile, index) {
-				let [ state, caption, row, duration, length, art ] = pls.getComposition(index);
+				let [ state, caption, row, duration, length, art, symbol ] = pls.getComposition(index);
 				let base_x = frm.x + tile.x;
 				let base_y = frm.y + tile.y;
 				g.GdiAlphaBlend(
@@ -184,6 +184,9 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 					base_x + art.x, base_y + art.y, art.w, art.h,
 					0, 0, art.w, art.h
 				);
+				if (symbol !== undefined) {
+
+				}
 				g.GdiAlphaBlend(
 					IMG_STATE.img(tile.state),
 					base_x + IMG_STATE.x, base_y + IMG_STATE.y, IMG_STATE.w, IMG_STATE.h,

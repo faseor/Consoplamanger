@@ -283,6 +283,9 @@ function Playlist(cfg, usr, imgs, Job) {
 			if (!compositions[i]) {
 				compositions[i] = buildComposition(i);
 			}
+			if (!arts[i]) {
+				arts[i] = DEFAULT_ART
+			}
 			return [ bitmaskState(), ...compositions[i], arts[i] ];
 		}
 
@@ -533,6 +536,7 @@ function Playlist(cfg, usr, imgs, Job) {
 		let handle = db[i];
 		let id = evalutor_unique_id.EvalWithMetadb(handle);
 		let img = DEFAULT_ART;
+		/*
 		let img_process = arts_cache.get(id.length ? id : null);
 		if (img_process) {
 			let [ img_result, is_finished ] = img_process;
@@ -583,6 +587,7 @@ function Playlist(cfg, usr, imgs, Job) {
 				}
 			}
 		}
+		*/
 		arts[i] = img;
 		return [
 			evalutor_caption.EvalWithMetadb(handle),
@@ -590,6 +595,17 @@ function Playlist(cfg, usr, imgs, Job) {
 			utils.FormatDuration(handle.Length),
 			handle.Length
 		];
+	}
+
+	class ArtsCache {
+		constructor(default_art) {
+			this.MAX_CACHE = 0;
+			this.default_art = default_art;
+			this.id_cache = new Map();
+		}
+		getArt(id) {
+
+		}
 	}
 
 	self = new Self();

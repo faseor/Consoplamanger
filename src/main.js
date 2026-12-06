@@ -3,7 +3,7 @@
 */
 "use strict";
 
-const DEV_PATH = "D:\\Dev\\"
+const DEV_PATH = "scripts\\";
 [
 	"util",
 	"debugger",
@@ -38,10 +38,6 @@ let debug = null;
 
 function on_size(w, h) {
 
-	const APP_NAME = "Consoplamanger2";
-	const APP_AUTHOR = "faseor";
-	const APP_VERSION = "02.00.10.a";
-	const APP_IS_DRAGDROP = true;
 	const DEBUG_IS_ENABLE = true;
 	const MIN_WIDTH = 200;
 	const MIN_HEIGHT = 100;
@@ -75,14 +71,6 @@ function on_size(w, h) {
 		*
 		*/
 		constructor() {
-			window.DefinePanel(
-				APP_NAME,
-				{
-					author: APP_AUTHOR,
-					version: APP_VERSION,
-					features: { drag_n_drop: APP_IS_DRAGDROP }
-				}
-			);
 			window.DlgCode = 0x0080;
 			debug = new Debugger(DEBUG_IS_ENABLE);
 			playlistbar_bridge = new PlaylistframeBridge();

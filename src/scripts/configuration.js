@@ -4,6 +4,7 @@ function PrivateConfigurations() {
 	let root = null;
 	let delimeter = null;
 	let caches = null;
+	let assets_path = null;
 
 	class Self {
 
@@ -21,6 +22,7 @@ function PrivateConfigurations() {
 
 		constructor() {
 			root = "Consoplamanger2";
+			assets_path = "";
 			delimeter = ".";
 			caches = new Map();
 			buildSettings(this);
@@ -36,29 +38,11 @@ function PrivateConfigurations() {
 		}
 
 		getPathForImages() {
-			return window.GetProperty(
-				root + delimeter + "App" + delimeter + "PicturesPath",
-				fb.ProfilePath + "images\\"
-			);
-			/*
-			return window.GetProperty(
-				root + delimeter + "App" + delimeter + "PicturesPath",
-				fb.ProfilePath + "\\images\\"
-			);
-			*/
+			return getRootPath() + this.getCurrentTheme() + "\\" + "images\\";
 		}
 
 		getPathForConfigurationFile() {
-			return window.GetProperty(
-				root + delimeter + "App" + delimeter + "ConfigFilePath",
-				fb.ProfilePath + "configuration\\"
-			);
-			/*
-			return window.GetProperty(
-				root + delimeter + "App" + delimeter + "ConfigFilePath",
-				fb.ProfilePath + "\\configuration\\"
-			);
-			*/
+			return getRootPath() + this.getCurrentTheme() + "\\" + "cfg\\";
 		}
 
 		getWheelMouseStep() {
@@ -107,6 +91,10 @@ function PrivateConfigurations() {
 
 		isDrawBackgroundImage() {
 			return caches.get(PROPERTY_21).cache;
+		}
+
+		getCurrentTheme() {
+			return caches.get(PROPERTY_24).cache;
 		}
 
 		getFPS() {
@@ -298,6 +286,7 @@ function PrivateConfigurations() {
 	const PROPERTY_21 = "DrawBackgroundImage";
 	const PROPERTY_22 = "CompositionsCountForCheckConsonance";
 	const PROPERTY_23 = "DelayForCheckConsonance";
+	const PROPERTY_24 = "CurrentTheme";
 
 	function buildSettings(self) {
 		function getIntegerProperty(section_name, default_value) {
@@ -321,6 +310,13 @@ function PrivateConfigurations() {
 				root + delimeter + "Config" + delimeter + section_name,
 				default_value
 			);
+			return result;
+		}
+		function getStringProperty(section_name, default_value) {
+			let result = window.GetProperty(
+				root + delimeter + "Config" + delimeter + section_name,
+				default_value
+			)
 			return result;
 		}
 		caches.set(PROPERTY_01, {
@@ -476,15 +472,25 @@ function PrivateConfigurations() {
 			default_value: "100",
 			cache: null
 		});
+		caches.set(PROPERTY_24, {
+			process() {
+				this.cache = getStringProperty(PROPERTY_24, this.default_value);
+			},
+			default_value: "default",
+			cache: null
+		});
 		for (let [ key, obj ] of caches) {
 			obj.process();
 		}
 	}
 
-	function getBooleanProperty(prop_name, default_value) {
-		return window.GetProperty(
-			root + delimeter + "Config" + delimeter + prop_name, default_value
-		);
+	function getRootPath() {
+		let tmp = utils.GetPackageInfo("{8f4b2c1a-9e3d-4b7a-a1c5-6d8e9f0b2a3c}");
+		if (tmp) {
+			return tmp.Directories.Assets + "\\";
+		} else {
+			return "";
+		}
 	}
 
 	self = new Self();
