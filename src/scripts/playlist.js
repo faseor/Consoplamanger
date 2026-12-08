@@ -94,8 +94,7 @@ function Playlist(cfg, usr, imgs, Job) {
 				"$if($trim(%artist%), $cut($trim(%artist%),1),)$cut(%title%,1))"
 			);
 			compositions_found = [];
-			arts_cache = new Map();
-			arts_cache.set(null, [ DEFAULT_ART, true ]);
+			arts_cache = new ArtsCache(DEFAULT_ART);
 			arts_cache_music_items = new Map();
 			is_default_focus_to_playing_item = usr.getFocusChangeMethod();
 		}
@@ -284,7 +283,7 @@ function Playlist(cfg, usr, imgs, Job) {
 				compositions[i] = buildComposition(i);
 			}
 			if (!arts[i]) {
-				arts[i] = DEFAULT_ART
+				arts[i] = arts_cache.getArt(db[i], i);
 			}
 			return [ bitmaskState(), ...compositions[i], arts[i] ];
 		}
@@ -595,17 +594,6 @@ function Playlist(cfg, usr, imgs, Job) {
 			utils.FormatDuration(handle.Length),
 			handle.Length
 		];
-	}
-
-	class ArtsCache {
-		constructor(default_art) {
-			this.MAX_CACHE = 0;
-			this.default_art = default_art;
-			this.id_cache = new Map();
-		}
-		getArt(id) {
-
-		}
 	}
 
 	self = new Self();

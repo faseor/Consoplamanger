@@ -1,5 +1,5 @@
 function Pictures(cfg, usr) {
-	
+
 	const ART_SIZE = cfg.getTileHeight();
 	const IMGS_PATH = usr.getPathForImages();
 	const BUILDTYPE_DEFAULT = 0;
@@ -12,11 +12,11 @@ function Pictures(cfg, usr) {
 	const RESIZE_QUALITY_ART = cfg.getResizeArtQuality();
 	let IMG_MASK = null;
 	let ART_MARGIN = 0;
-	
+
 	let self = null;
 	let art_fonds = null;
 	let art_original = null;
-	
+
 	class Self {
 		constructor() {
 			art_fonds = [];
@@ -24,7 +24,7 @@ function Pictures(cfg, usr) {
 			ART_MARGIN = 0;
 			prepareArtsImages();
 		}
-		
+
 		get IMAGE_TILE() {
 			return buildImages(
 				"tiles",
@@ -32,7 +32,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_STATE() {
 			return buildImages(
 				"icon_state",
@@ -40,7 +40,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_PLAYSTRIPE() {
 			return buildImages(
 				"playstripe",
@@ -48,7 +48,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_SCROLLUP() {
 			return buildImages(
 				"scrollup",
@@ -56,7 +56,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_SCROLLDOWN() {
 			return buildImages(
 				"scrolldown",
@@ -64,7 +64,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_SLIDER() {
 			return buildImages(
 				"slider",
@@ -72,7 +72,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_HORIZONTAL, RESIZETYPE_HORIZONTAL
 			);
 		}
-		
+
 		get IMAGE_SCROLLBAR_BACKGROUND() {
 			return buildImage(
 				"scrollbar_background",
@@ -80,7 +80,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_DEFAULT, RESIZETYPE_HORIZONTAL
 			);
 		}
-		
+
 		get IMAGE_SCROLLBAR_TIP() {
 			return buildImage(
 				"tip",
@@ -88,7 +88,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_DEFAULT, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_SIDEBAR_BACKGROUND() {
 			return buildImage(
 				"sidepanel_background",
@@ -96,7 +96,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_DEFAULT, RESIZETYPE_HORIZONTAL
 			);
 		}
-		
+
 		get IMAGE_ICON_MAIN() {
 			return buildImages(
 				"sidepanel_logo",
@@ -104,7 +104,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_ICON_SORT() {
 			return buildImages(
 				"sidepanel_sort",
@@ -112,7 +112,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_ICON_SEARCH() {
 			return buildImages(
 				"sidepanel_search",
@@ -120,7 +120,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_ICON_PARAMS() {
 			return buildImages(
 				"sidepanel_param",
@@ -128,7 +128,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_ICON_SETTINGS() {
 			return buildImages(
 				"sidepanel_settings",
@@ -136,7 +136,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_PANELBAR_BORDER() {
 			return buildImage(
 				"sidepanel_border",
@@ -144,7 +144,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_DEFAULT, RESIZETYPE_HORIZONTAL
 			);
 		}
-		
+
 		get IMAGE_PANELHEADER_BACKGROUND() {
 			return buildImage(
 				"header_background",
@@ -152,7 +152,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_DEFAULT, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_SORT() {
 			return buildImages(
 				"sort",
@@ -160,7 +160,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_SORT_DELETE() {
 			return buildImages(
 				"delete_sort",
@@ -168,7 +168,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_ADD_SORT() {
 			return buildImages(
 				"add_sort",
@@ -176,7 +176,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_SEARCHBOX() {
 			return buildImages(
 				"searchbox",
@@ -184,7 +184,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_SEARCHBOX_ERASE() {
 			return buildImages(
 				"erase_searchbox",
@@ -192,7 +192,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_STARTSEARCH() {
 			return buildImages(
 				"start_search",
@@ -200,7 +200,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_ADDTEXTBOX() {
 			return buildImages(
 				"add_searchtag",
@@ -208,7 +208,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_TEXTBOX() {
 			return buildImages(
 				"searchtag",
@@ -216,7 +216,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_NUMBER_TEXTBOX() {
 			return buildImages(
 				"textbox",
@@ -224,7 +224,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_TOGGLEBOX() {
 			return buildImages(
 				"togglebox",
@@ -232,7 +232,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_TEXTBOX_DELETE() {
 			return buildImages(
 				"delete_textbox",
@@ -240,7 +240,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_DEFAULT
 			);
 		}
-		
+
 		get IMAGE_FASTSEARCH_BACKGROUND() {
 			return buildImages(
 				"fastsearch_background",
@@ -248,7 +248,7 @@ function Pictures(cfg, usr) {
 				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
 			);
 		}
-		
+
 		get IMAGE_DEFAULT_ART() {
 			const MARGIN = ART_MARGIN;
 			let [ REFERENCE, WIDTH, HEIGHT ] =  [ art_original, art_original.Width, art_original.Height ];
@@ -257,13 +257,15 @@ function Pictures(cfg, usr) {
 			let y = -MARGIN;
 			let w = ART_SIZE + MARGIN*2;
 			let h = ART_SIZE + MARGIN*2;
-			let img = REFERENCE.Resize(w, h, RESIZE_QUALITY_ART).CreateRawBitmap();
+			let img = REFERENCE.Resize(w, h, RESIZE_QUALITY_ART);
 			let special_picture = {
 				get img() { return img; },
 				get x() { return x; },
 				get y() { return y; },
 				get w() { return w; },
 				get h() { return h; },
+				get srcx() { return marginx; },
+				get srcy() { return marginy; },
 				set size(value) {
 					throw new Error("Arts objects cannot be resized")
 				},
@@ -275,11 +277,20 @@ function Pictures(cfg, usr) {
 			}
 			return special_picture;
 		}
-		
+
 		isCanCreateArt() {
 			return !!art_fonds.length;
 		}
-		
+
+		configurateImageReader(obj) {
+			obj.posMessage({
+				init: true,
+				size: ART_SIZE,
+				quality: RESIZE_QUALITY_ART,
+				mask: IMG_MASK
+			})
+		}
+
 		createArt(txt) {
 			const MARGIN = ART_MARGIN;
 			if (!txt) return null;
@@ -323,28 +334,23 @@ function Pictures(cfg, usr) {
 			}
 			return special_picture;
 		}
-		
-		assignArt(reference) {
+
+		assignArt(reference, marginx, marginy) {
 			const MARGIN = ART_MARGIN;
 			let m = Math.round(MARGIN*2 / reference.Height * ART_SIZE / 2);
 			let x = -m;
 			let y = -m;
 			let w = ART_SIZE + m*2;
 			let h = ART_SIZE + m*2;
-			let img = null;
-			if (IMG_MASK) {
-				reference = reference.Resize(w, h, RESIZE_QUALITY_ART);
-				reference.ApplyMask(IMG_MASK);
-				img = reference.CreateRawBitmap();
-			} else {
-				img = reference.Resize(w, h, RESIZE_QUALITY_ART).CreateRawBitmap();
-			}
+			let img = reference;
 			let special_picture = {
 				get img() { return img; },
 				get x() { return x; },
 				get y() { return y; },
 				get w() { return w; },
 				get h() { return h; },
+				get srcx() { return marginx; },
+				get srcy() { return marginy; },
 				set size(value) {
 					throw new Error("Arts objects can not be resized")
 				},
@@ -357,7 +363,7 @@ function Pictures(cfg, usr) {
 			return special_picture;
 		}
 	}
-	
+
 	function buildImages(name, margin, length, build_type, resize_type) {
 		let REFERENCE = null, WIDTH = 0, HEIGHT = 0;
 		switch (build_type) {
@@ -442,7 +448,7 @@ function Pictures(cfg, usr) {
 		});
 		return picture;
 	}
-	
+
 	function buildImage(name, margin, build_type, resize_type) {
 		let REFERENCE = gdi.Image(IMGS_PATH + name + ".png");
 		if (!REFERENCE) throw new Error(`Image ${name} not loaded`);
@@ -515,7 +521,7 @@ function Pictures(cfg, usr) {
 		});
 		return picture;
 	}
-	
+
 	function createImages(img_name, massive_length) {
 		let img = gdi.Image(IMGS_PATH + img_name + ".png");
 		if (!img) throw new Error(`Image ${img_name} not loaded`);
@@ -527,19 +533,19 @@ function Pictures(cfg, usr) {
 			return divideImageByWidth(img, massive_length);
 		}
 	}
-	
+
 	function createImagesDividedByWidth(img_name, massive_length) {
 		let img = gdi.Image(IMGS_PATH + img_name + ".png");
 		if (!img) throw new Error(`Image ${img_name} not loaded`);
 		return divideImageByWidth(img, massive_length);
 	}
-	
+
 	function createImagesDividedByHeight(img_name, massive_length) {
 		let img = gdi.Image(IMGS_PATH + img_name + ".png");
 		if (!img) throw new Error(`Image ${img_name} not loaded`);
 		return divideImageByHeight(img, massive_length);
 	}
-	
+
 	function divideImageByWidth(reference, massive_length) {
 		let result = [];
 		let width = Math.round(reference.Width / massive_length);
@@ -558,7 +564,7 @@ function Pictures(cfg, usr) {
 		}
 		return [ result, width, reference.Height ];
 	}
-	
+
 	function divideImageByHeight(reference, massive_length) {
 		let result = [];
 		let height = Math.round(reference.Height / massive_length);
@@ -577,7 +583,7 @@ function Pictures(cfg, usr) {
 		}
 		return [ result, reference.Width, height ] ;
 	}
-	
+
 	function resizeImages(references, w, h, m) {
 		let result = [];
 		for (const reference of references) {
@@ -585,7 +591,7 @@ function Pictures(cfg, usr) {
 		}
 		return result;
 	}
-	
+
 	function resizeImagesDividedByWidth(references, w, h, m) {
 		let result = [];
 		for (let reference of references) {
@@ -593,7 +599,7 @@ function Pictures(cfg, usr) {
 		}
 		return result;
 	}
-	
+
 	function resizeImagesDividedByHeight(references, w, h, m) {
 		let result = [];
 		for (let reference of references) {
@@ -601,7 +607,7 @@ function Pictures(cfg, usr) {
 		}
 		return result;
 	}
-	
+
 	function resizeImageByWidth(reference, w, h, m) {
 		w = util.max(w, 1);
 		h = util.max(h, 1);
@@ -647,7 +653,7 @@ function Pictures(cfg, usr) {
 		result.ReleaseGraphics(g);
 		return result;
 	}
-	
+
 	function resizeImageByHeight(reference, w, h, m) {
 		w = util.max(w, 1);
 		h = util.max(h, 1);
@@ -693,7 +699,7 @@ function Pictures(cfg, usr) {
 		result.ReleaseGraphics(g);
 		return result;
 	}
-	
+
 	function createMaskForArt() {
 		let result = gdi.Image(IMGS_PATH + "mask.png");
 		if (!result) return null;
@@ -702,7 +708,7 @@ function Pictures(cfg, usr) {
 		}
 		return result;
 	}
-	
+
 	function prepareArtsImages() {
 		let reference = gdi.Image(IMGS_PATH + "default_art.png");
 		if (!reference) throw new Error("Image not load");
@@ -757,7 +763,7 @@ function Pictures(cfg, usr) {
 			art_original = reference;
 		}
 	}
-	
+
 	self = new Self();
 	return self;
 }

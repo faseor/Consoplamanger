@@ -179,10 +179,10 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 					base_x + IMG_TILE.x, base_y + IMG_TILE.y, IMG_TILE.w, IMG_TILE.h,
 					0, 0, IMG_TILE.w, IMG_TILE.h
 				);
-				g.GdiAlphaBlend(
+				g.DrawBitmap(
 					art.img,
 					base_x + art.x, base_y + art.y, art.w, art.h,
-					0, 0, art.w, art.h
+					art.srcx, art.srcy, art.w, art.h
 				);
 				if (symbol !== undefined) {
 
