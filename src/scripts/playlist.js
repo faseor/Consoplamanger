@@ -7,7 +7,6 @@ function Playlist(cfg, usr, imgs, Job) {
 	let db_num = -1;
 	let compositions = null;
 	let abbreviations = null;
-	let arts = null;
 	let evalutor_caption = null;
 	let evalutor_rows = null;
 	let evalutor_unique_id = null;
@@ -15,9 +14,7 @@ function Playlist(cfg, usr, imgs, Job) {
 	let evalutor_abbr = null;
 	let playing_position = null;
 	let is_default_focus_to_playing_item = false;
-	let composition_builder_controller = null;
 	let arts_cache = null;
-	let arts_cache_music_items = null;
 	let compositions_found = null;
 	let job = null;
 	let job_abbr = null;
@@ -94,8 +91,7 @@ function Playlist(cfg, usr, imgs, Job) {
 				"$if($trim(%artist%), $cut($trim(%artist%),1),)$cut(%title%,1))"
 			);
 			compositions_found = [];
-			arts_cache = new ArtsCache(DEFAULT_ART);
-			arts_cache_music_items = new Map();
+			arts_cache = new ArtsManager(evalutor_unique_id, DEFAULT_ART, imgs);
 			is_default_focus_to_playing_item = usr.getFocusChangeMethod();
 		}
 
@@ -224,9 +220,9 @@ function Playlist(cfg, usr, imgs, Job) {
 			}
 			db_num = playlist_index;
 			db = plman.GetPlaylistItems(db_num);
+			arts_cache.load(db_num);
 			compositions = [];
 			abbreviations = [];
-			arts = [];
 			this.playingChange();
 			startCompositionsBuilder();
 			startAbbreviationBuilder();
@@ -235,7 +231,6 @@ function Playlist(cfg, usr, imgs, Job) {
 				compositions_found = [];
 			}
 			key_items_visualiser[1]();
-			arts_cache_music_items.clear();
 			if (focus_item > -1) {
 				plman.SetPlaylistFocusItem(db_num, focus_item);
 			}
@@ -246,7 +241,6 @@ function Playlist(cfg, usr, imgs, Job) {
 			db = null;
 			compositions = [];
 			abbreviations = [];
-			arts = [];
 			if (job) {
 				job = job.stop();
 			}
@@ -282,10 +276,7 @@ function Playlist(cfg, usr, imgs, Job) {
 			if (!compositions[i]) {
 				compositions[i] = buildComposition(i);
 			}
-			if (!arts[i]) {
-				arts[i] = arts_cache.getArt(db[i], i);
-			}
-			return [ bitmaskState(), ...compositions[i], arts[i] ];
+			return [ bitmaskState(), ...compositions[i], arts_cache.art(i) ];
 		}
 
 		getAbbreviation(i) {
@@ -329,7 +320,6 @@ function Playlist(cfg, usr, imgs, Job) {
 			let last_selected = plman.GetPlaylistFocusItemIndex(db_num);
 			compositions = [];
 			abbreviations = [];
-			arts = [];
 			plman.MovePlaylistSelection(db_num, delta);
 			db = plman.GetPlaylistItems(db_num);
 			if (job_search) {
@@ -533,61 +523,6 @@ function Playlist(cfg, usr, imgs, Job) {
 	function buildComposition(i) {
 		if (i < 0 || i >= db.Count) return;
 		let handle = db[i];
-		let id = evalutor_unique_id.EvalWithMetadb(handle);
-		let img = DEFAULT_ART;
-		/*
-		let img_process = arts_cache.get(id.length ? id : null);
-		if (img_process) {
-			let [ img_result, is_finished ] = img_process;
-			if (is_finished) {
-				img = img_result;
-			} else if (arts_cache_music_items.has(id)) {
-				arts_cache_music_items.get(id).push(i);
-			} else {
-				let affected_items = [];
-				affected_items.push(i);
-				arts_cache_music_items.set(id, affected_items);
-			}
-		} else {
-			if (arts_cache_music_items.has(id)) {
-				arts_cache_music_items.get(id).push(i);
-			} else {
-				if (imgs.isCanCreateArt()) {
-					img = imgs.createArt(evalutor_art_text_abreviation.EvalWithMetadb(handle));
-					if (!img) img = DEFAULT_ART;
-					arts_cache.set(id, [ img, true ]);
-				} else {
-					let affected_items = [];
-					affected_items.push(i);
-					arts_cache_music_items.set(id, affected_items);
-					arts_cache.set(id, [ DEFAULT_ART, false]);
-					utils.GetAlbumArtAsyncV2(
-						window.ID,
-						handle, 0,
-						true, true, false
-					).then((result) => {
-						let image = null;
-						if (result && result.image) {
-							image = imgs.assignArt(result.image);
-						} else {
-							image = DEFAULT_ART;
-						}
-						arts_cache.set(id, [ image, true ]);
-						let indexes = arts_cache_music_items.get(id);
-						if (indexes) {
-							for (let index of indexes) {
-								arts[index] = image;
-							}
-							arts_cache_music_items.delete(id);
-						}
-					}).catch((error) => {
-						throw new Error(error.message, error.stack);
-					});
-				}
-			}
-		}
-		*/
-		arts[i] = img;
 		return [
 			evalutor_caption.EvalWithMetadb(handle),
 			evalutor_rows.EvalWithMetadb(handle),

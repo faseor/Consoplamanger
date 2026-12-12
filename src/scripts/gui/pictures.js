@@ -264,8 +264,8 @@ function Pictures(cfg, usr) {
 				get y() { return y; },
 				get w() { return w; },
 				get h() { return h; },
-				get srcx() { return marginx; },
-				get srcy() { return marginy; },
+				get srcx() { return 0; },
+				get srcy() { return 0; },
 				set size(value) {
 					throw new Error("Arts objects cannot be resized")
 				},
@@ -282,9 +282,9 @@ function Pictures(cfg, usr) {
 			return !!art_fonds.length;
 		}
 
-		configurateImageReader(obj) {
-			obj.posMessage({
-				init: true,
+		configurateImageLoader(obj) {
+			obj.postMessage({
+				type: "CONFIG",
 				size: ART_SIZE,
 				quality: RESIZE_QUALITY_ART,
 				mask: IMG_MASK

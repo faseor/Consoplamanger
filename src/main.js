@@ -22,6 +22,8 @@ const DEV_PATH = "scripts\\";
 	"gui\\playlistframe",
 	"gui\\sideframe",
 	"gui\\textcontainer",
+	"gui\\artbuilder",
+	"gui\\artsmanager",
 	"gui\\panel\\subframe",
 	"gui\\panel\\headerframe",
 	"gui\\panel\\panelframe",

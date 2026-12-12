@@ -170,6 +170,7 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 		}
 
 		onDraw(g) {
+			const draw_start = performance.now();
 			function drawTile(g, tile, index) {
 				let [ state, caption, row, duration, length, art, symbol ] = pls.getComposition(index);
 				let base_x = frm.x + tile.x;
@@ -179,7 +180,7 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 					base_x + IMG_TILE.x, base_y + IMG_TILE.y, IMG_TILE.w, IMG_TILE.h,
 					0, 0, IMG_TILE.w, IMG_TILE.h
 				);
-				g.DrawBitmap(
+				g.DrawImage(
 					art.img,
 					base_x + art.x, base_y + art.y, art.w, art.h,
 					art.srcx, art.srcy, art.w, art.h
@@ -276,6 +277,31 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 					0x00000824
 				);
 			}
+			/* Uncomment to log FPS
+			const draw_end = performance.now();
+			const render_ms = draw_end - draw_start;
+
+			if (!this._prof) {
+				this._prof = { last_frame: draw_end, last_log: draw_end, frames: 0, sum_ms: 0, max_ms: 0 };
+			}
+			const p = this._prof;
+			const frame_delta_ms = draw_end - p.last_frame;
+			p.last_frame = draw_end;
+			p.frames++;
+			p.sum_ms += render_ms;
+			if (render_ms > p.max_ms) p.max_ms = render_ms;
+
+			if (draw_end - p.last_log >= 500) {
+				const avg_ms = (p.sum_ms / p.frames).toFixed(2);
+				const max_ms = p.max_ms.toFixed(2);
+				const fps = frame_delta_ms > 0 ? Math.round(1000 / frame_delta_ms) : 0;
+				console.log(`[Playlistframe] Render: avg ${avg_ms} ms, max ${max_ms} ms | Delta: ${frame_delta_ms.toFixed(1)} ms (~${fps} FPS)`);
+				p.last_log = draw_end;
+				p.frames = 0;
+				p.sum_ms = 0;
+				p.max_ms = 0;
+			}
+			*/
 		}
 
 		onMouseCome(x, y) {
@@ -807,40 +833,24 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 		}
 		set pos(value) {
 			value = util.limit(0, value, this._max-frm.h);
-			if (this._animator.is_exec) {
-				this._animator.restart(this._value, value);
-			} else {
-				this._animator.start(this._value, value, frm.h);
-			}
+			this._animator.scrollTo(value, this._value);
 			this.end_pos = value;
 			bridge.event_setPosition(this._end_pos);
 		}
 		set pos_event(value) {
 			value = util.limit(0, value, this._max-frm.h);
-			if (this._animator.is_exec) {
-				this._animator.restart(this._value, value);
-			} else {
-				this._animator.start(this._value, value, frm.h);
-			}
+			this._animator.scrollTo(value, this._value);
 			this.end_pos = value;
 		}
 		set relative(value) {
 			value = util.limit(0, this._end_pos - value, this._max-frm.h);
-			if (this._animator.is_exec) {
-				this._animator.restart(this._value, value);
-			} else {
-				this._animator.start(this._value, value, frm.h);
-			}
+			this._animator.scrollTo(value, this._value);
 			this.end_pos = value;
 			bridge.event_setPosition(this._end_pos);
 		}
 		set relative_event(value) {
 			value = util.limit(0, this._end_pos - value, this._max-frm.h);
-			if (this._animator.is_exec) {
-				this._animator.restart(this._value, value);
-			} else {
-				this._animator.start(this._value, value, frm.h);
-			}
+			this._animator.scrollTo(value, this._value);
 			this.end_pos = value;
 			bridge.event_setPosition(this._end_pos);
 		}
