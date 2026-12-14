@@ -1,26 +1,21 @@
-/**
-Менеджер кэша обложек.
-@param {FbTitleFormat} evalutor_unique_id: Объект для вычисления уникального ID альбома. Если альбома нет, возращает результат в формате `[%artist% -] $meta(title)`.
-@param {Object} default_art: Объект с полями `{ img, x, y, w, h, srcx, srcy }`. Обложка по-умолчанию.
-@param {Object} imgs: Вспомогательный объект для работы с изображениями.
-*/
 function ArtsManager(evalutor_unique_id, default_art, imgs) {
 
-	const ATLAS_SIZE = 1024 // Размер атласа.
-	const SIZE_ART = default_art.img.Width; // Размер одной обложки (всегда квадрат). Типичный размер - 48 пикселей.
-	const C_W = Math.floor(ATLAS_SIZE / SIZE_ART) * SIZE_ART; // Актуальный размер атласа. Не должен быть больше ATLAS_SIZE пикселей.
-	const C_H = C_W; // Если вдруг я захочу изменить размер атласа.
+	const ATLAS_SIZE = 1024
+	const SIZE_ART = default_art.img.Width;
+	const C_W = Math.floor(ATLAS_SIZE / SIZE_ART) * SIZE_ART;
+	const C_H = C_W;
 	const MAX_CACHES = 4;
 	const CENTER_LEFT = 1;
 	const CENTER_RIGHT = 2;
 
-	let art_loader = null; // Общий объект воркера для загрузки обложек.
-	let arts = null; // Массив-кэш первого уровня.
-	let manager = null; // Кэш второго уровня. Содержит объекты Cache.
-	let handles = null; // Объект FbMetadbHandleList.
-	let queue = null; // Очередь загрузки обложек для Воркера.
-	let defaults = null; // Словарь альбомов, для которых заданы обложка по умолчанию.
-	let flyes = null; // Словарь задач в процессе обработки Воркером (в полете).
+	let art_loader = null;
+	let arts = null;
+	let manager = null;
+	let handles = null;
+	let queue = null;
+	let defaults = null;
+	let flyes = null;
+	let cur_playlist_index = -1;
 
 	class Self {
 
@@ -32,14 +27,21 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			);
 			imgs.configurateImageLoader(art_loader);
 			art_loader.onmessage = (e) => { manager.receiveArtImage(e); };
-			defaults = new Map(); // Формат id = true
-			flyes = new Map(); // Формат id = true
+			defaults = new Map();
+			flyes = new Map();
 		}
 
 		load(playlist_index) {
-			handles = plman.GetPlaylistItems(playlist_index);
+			cur_playlist_index = playlist_index;
+			if (cur_playlist_index > -1) {
+				handles = plman.GetPlaylistItems(playlist_index);
+			} else {
+				handles = null;
+			}
 			flyes.clear()
 			arts = new Array();
+			manager.clearAll();
+			queue = new Array();
 		}
 
 		art(position) {
@@ -67,21 +69,21 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 				let c = new Cache(i);
 				this.caches.push(c);
 			}
-			this.epoch = 0; // Текущая эпоха кэша.
 			queue = new Array();
 		}
 
+		isInside(c, p) {
+			const [ lbound, rbound ] = c.getInfo();
+			return (lbound <= p) && (rbound >= p);
+		}
+
 		loadArt(position) {
-			function is_inside(c, p) {
-				const [ lbound, rbound ] = c.getInfo();
-				return (lbound <= p) && (rbound >= p);
-			}
 			let cc = null;
 			cc = this.caches[CENTER_RIGHT];
 			if (cc.innerDirection() == 0) {
 				cc.reinitFromLeftBound(position);
 			}
-			if (is_inside(cc, position)) {
+			if (this.isInside(cc, position)) {
 				this.extractArt(cc, position, CENTER_RIGHT);
 				return;
 			}
@@ -89,7 +91,7 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			if (cc.innerDirection() == 0) {
 				cc.reinitFromRightBound(position);
 			}
-			if (is_inside(cc, position)) {
+			if (this.isInside(cc, position)) {
 				this.extractArt(cc, position, CENTER_LEFT)
 				return;
 			}
@@ -102,7 +104,7 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			if (position < cc1.lbound) {
 				[ lc, cc1, cc2, rc ] = [ rc, lc, cc1, cc2 ];
 				cc1.reinitFromRightBound(position);
-				if (cc2.lbound - cc1.rbound != 1) { // Проверить покрытие межкэшовых границ
+				if (cc2.lbound - cc1.rbound != 1) {
 					cc2.free();
 					rc.free();
 				}
@@ -111,7 +113,7 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			} else if (position > cc2.rbound) {
 				[ lc, cc1, cc2, rc ] = [ cc1, cc2, rc, lc ];
 				cc2.reinitFromLeftBound(position);
-				if (cc2.lbound - cc1.rbound != 1) { // Проверить покрытие межкэшовых границ
+				if (cc2.lbound - cc1.rbound != 1) {
 					cc1.free();
 					lc.free();
 				}
@@ -123,10 +125,9 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 				cc2.free();
 				rc.free();
 				cc2.reinitFromLeftBound(position);
-				// throw new Error("ArtsManager logic error");
 			}
 			queue = new Array();
-			flyes.clear()
+			flyes.clear();
 			this.epoch++;
 		}
 
@@ -146,7 +147,8 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			queue.push({
 				type: "PROCESS",
 				handle: handle, id: id,
-				target_cache: cache_index, epoch: this.epoch
+				position: position,
+				cur_playlist_index: cur_playlist_index
 			});
 			if (queue.length == 1) {
 				art_loader.postMessage(queue[0]);
@@ -155,21 +157,29 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 
 		receiveArtImage(event) {
 			let data = event.data;
+			if (!flyes.has(data.id)) return;
 			flyes.delete(data.id);
-			// Если эпохи не совпадают, игнорировать результат
-			if (data.epoch == this.epoch) {
-				this.caches[data.target_cache].setArtImage(data);
+			for (let c of this.caches) {
+				if (this.isInside(c, data.position)) {
+					c.setArtImage(data);
+				}
 			}
 			queue.shift();
 			if (queue.length > 0) {
 				art_loader.postMessage(queue[0]);
 			}
 		}
+
+		clearAll() {
+			for (let c of this.caches) {
+				c.free();
+			}
+		}
 	}
 
 	class Cache {
 
-		constructor(index) {
+		constructor() {
 			this.lbound = -1;
 			this.rbound = -1;
 			this.reinit_side = 0;
@@ -177,7 +187,7 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			this.cells = (C_W / SIZE_ART) * (C_H / SIZE_ART);
 			this.last = { x: 0, y: 0 };
 			this.ids = new Map();
-			this.applied = new Map(); // Позиции в плейлисте для задания загруженной обложки. Формат: id - array
+			this.applied = new Map();
 		}
 
 		getInfo() {
@@ -294,9 +304,6 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 		}
 	}
 
-	/*
-	Подготовка для использования.
-	*/
 	const self = new Self();
 	return self;
 }
