@@ -82,7 +82,7 @@ function Playlist(cfg, usr, imgs, Job) {
 				cfg.getExpressionForRowsEvalutor().join("$char(10)")
 			);
 			evalutor_unique_id = fb.TitleFormat(
-				"$trim($if(%album%,[%album artist% - ]%album%$if(%discnumber%, '('%discnumber%')',),$if($meta(title),[%artist% - ]$meta(title),)))"
+				"$trim($if(%album%,[%album artist% - ]%album%$if(%discnumber%, '('%discnumber%')',),$if($meta(title),[%artist% - ]$meta(title),%title%)))"
 			);
 			evalutor_art_text_abreviation = fb.TitleFormat(
 				"$if(%album%,$cut($trim(%album%),1),$cut(%title%,1))"
@@ -254,7 +254,7 @@ function Playlist(cfg, usr, imgs, Job) {
 			key_items_visualiser[1]();
 		}
 
-		getComposition(i) {
+		getComposition(i, block_load_art) {
 			function bitmaskState() {
 				return (
 					(
@@ -276,7 +276,7 @@ function Playlist(cfg, usr, imgs, Job) {
 			if (!compositions[i]) {
 				compositions[i] = buildComposition(i);
 			}
-			return [ bitmaskState(), ...compositions[i], arts_cache.art(i) ];
+			return [ bitmaskState(), ...compositions[i], arts_cache.art(i, block_load_art) ];
 		}
 
 		getAbbreviation(i) {

@@ -172,7 +172,9 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 		onDraw(g) {
 			const draw_start = performance.now();
 			function drawTile(g, tile, index) {
-				let [ state, caption, row, duration, length, art, symbol ] = pls.getComposition(index);
+				let [ state, caption, row, duration, length, art, symbol ] = pls.getComposition(
+					index, stratum.is_smoothscroll_exec()
+				);
 				let base_x = frm.x + tile.x;
 				let base_y = frm.y + tile.y;
 				g.GdiAlphaBlend(
@@ -868,6 +870,9 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 			if (this._animator.is_exec) {
 				this._animator.stop(false);
 			}
+		}
+		is_smoothscroll_exec() {
+			return this._animator.is_exec;
 		}
 		apply_pos() {
 			if (this._animator.is_exec) {
