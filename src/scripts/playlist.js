@@ -91,7 +91,13 @@ function Playlist(cfg, usr, imgs, Job) {
 				"$if($trim(%artist%), $cut($trim(%artist%),1),)$cut(%title%,1))"
 			);
 			compositions_found = [];
-			arts_cache = new ArtsManager(evalutor_unique_id, DEFAULT_ART, imgs);
+			arts_cache = imgs.isCanCreateArt()
+				? new ArtsManagerSimple(
+					evalutor_unique_id, DEFAULT_ART, imgs, evalutor_art_text_abreviation
+				)
+				: new ArtsManager(
+					evalutor_unique_id, DEFAULT_ART, imgs
+				);
 			is_default_focus_to_playing_item = usr.getFocusChangeMethod();
 		}
 
@@ -271,12 +277,12 @@ function Playlist(cfg, usr, imgs, Job) {
 				);
 			}
 			if (!db || i < 0 || i >= db.Count) {
-				return [ 0, "", "", "", "", DEFAULT_ART, false, "" ];
+				return [ 0, "", "", "", "", DEFAULT_ART, "" ];
 			}
 			if (!compositions[i]) {
 				compositions[i] = buildComposition(i);
 			}
-			return [ bitmaskState(), ...compositions[i], arts_cache.art(i, block_load_art) ];
+			return [ bitmaskState(), ...compositions[i], ...arts_cache.art(i, block_load_art) ];
 		}
 
 		getAbbreviation(i) {
@@ -320,6 +326,7 @@ function Playlist(cfg, usr, imgs, Job) {
 			let last_selected = plman.GetPlaylistFocusItemIndex(db_num);
 			compositions = [];
 			abbreviations = [];
+			arts_cache.load(db_num);
 			plman.MovePlaylistSelection(db_num, delta);
 			db = plman.GetPlaylistItems(db_num);
 			if (job_search) {

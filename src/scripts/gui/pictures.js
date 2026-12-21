@@ -278,8 +278,8 @@ function Pictures(cfg, usr) {
 			return special_picture;
 		}
 
-		isCanCreateArt() {
-			return !!art_fonds.length;
+		getArtsFonds() {
+			return art_fonds;
 		}
 
 		configurateImageLoader(obj) {
@@ -288,7 +288,11 @@ function Pictures(cfg, usr) {
 				size: ART_SIZE,
 				quality: RESIZE_QUALITY_ART,
 				mask: IMG_MASK
-			})
+			});
+		}
+
+		isCanCreateArt() {
+			return art_fonds.length != 0;
 		}
 
 		createArt(txt) {
@@ -733,7 +737,7 @@ function Pictures(cfg, usr) {
 						i*size, 0, size, size
 					);
 					tmp_img2.ReleaseGraphics(g);
-					art_fonds.push(tmp_img2);
+					art_fonds.push(tmp_img2.Resize(ART_SIZE, ART_SIZE, RESIZE_QUALITY_ART));
 				}
 				art_original = tmp_img;
 			} else if (reference.Width < reference.Height) {
@@ -755,7 +759,7 @@ function Pictures(cfg, usr) {
 						0, i*size, size, size
 					);
 					tmp_img2.ReleaseGraphics(g);
-					art_fonds.push(tmp_img2);
+					art_fonds.push(tmp_img2.Resize(ART_SIZE, ART_SIZE, RESIZE_QUALITY_ART));
 				}
 				art_original = tmp_img;
 			}

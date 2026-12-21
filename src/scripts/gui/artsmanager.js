@@ -4,31 +4,27 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 	const SIZE_ART = default_art.img.Width;
 	const C_W = Math.floor(ATLAS_SIZE / SIZE_ART) * SIZE_ART;
 	const C_H = C_W;
-	const MAX_CACHES = 4;
-	const CENTER_LEFT = 1;
-	const CENTER_RIGHT = 2;
 	const NONE = 0;
 	const FORWARD = 1;
 	const BACKWARD = -1;
-	const MAX_CELLS = 30; // Или (C_W / SIZE_ART) * (C_H / SIZE_ART)
+	const MAX_CELLS = (C_W / SIZE_ART) * (C_H / SIZE_ART);
 
 	let art_loader = null;
 	let arts = null;
 	let manager = null;
+	let filler = null;
 	let handles = null;
-	let queue_L1 = null;
 	let defaults = null;
 	let flyes = null;
 	let cur_playlist_index = -1;
-	let is_need_init = null;
-	let caches = null;
-	let queue_id = 0;
-	let epoch = 0;
+	let queue = null;
+	let generation = 0;
 
 	class Self {
 
 		constructor() {
 			manager = new CachesManager();
+			filler = new CacheFiller();
 			art_loader = new Worker(
 				{ file: "artbuilder.js" },
 				"ConsoplamangerArtLoader"
@@ -36,225 +32,236 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			imgs.configurateImageLoader(art_loader);
 			art_loader.onmessage = (e) => { manager.receiveArtLoader(e.data); };
 			defaults = new Map();
+			defaults.set(null, true);
+			defaults.set("", true);
+			queue = new Array();
+			flyes = new Map();
 		}
 
 		load(playlist_index) {
+			if (filler) filler.stop();
 			cur_playlist_index = playlist_index;
 			if (cur_playlist_index > -1) {
 				handles = plman.GetPlaylistItems(playlist_index);
 			} else {
 				handles = null;
 			}
-			flyes = new Map();
+			flyes.clear()
 			arts = new Array();
-			queue_L1 = new Array();
-			manager.clearAll();
-			epoch++;
+			queue.length = Math.min(queue.length, 1);
+			manager.initCaches(NaN);
 		}
 
 		art(position, is_in_animscrolling) {
-			let tmp = this.getArtL1(position);
-			if (tmp) return tmp;
-			if (!is_in_animscrolling) {
-				this.setArtL1(position);
-				this.addToProcessingL1(position);
-				manager.pushQueuesL1();
+			if (is_in_animscrolling) {
+				filler.pause();
+				return arts[position] || [ default_art ];
 			}
-			return default_art;
-		}
-
-		addToProcessingL1(position) {
-			queue_L1.push(position);
-		}
-
-		getArtL1(position) {
+			if (!manager.isInside(position)) manager.rotate(position);
+			let img = arts[position];
+			if (img) {
+				if (flyes.size === 0) filler.schedule(position);
+				return img;
+			}
+			filler.pause();
+			const id = evalutor_unique_id.EvalWithMetadb(handles[position]);
+			if (flyes.has(id)) {
+				flyes.get(id).push(position);
+			} else {
+				flyes.set(id, [ position ]);
+				manager.loadArt(position, id).then((data) => {
+					const [ img, gen ] = [ data.img, data.gen ];
+					const applying = flyes.has(id) ? flyes.get(id) : null;
+					if (!applying) return;
+					flyes.delete(id);
+					if (generation != gen) return;
+					for (let i of applying) {
+						this.setArt(i, manager.processArt(i, id, img));
+					}
+					//LOG(`Promise resolve: pos=${position + 1}, id='${id}'`);
+					util.repaint();
+				}).catch((e) => {
+					//LOG(`Promise reject: pos=${position + 1}, id='${id}', message=${e.message}` );
+				});
+			}
+			this.setArt(position);
 			return arts[position];
 		}
 
-		setArtL1(position, img) {
+		setArt(position, img) {
 			if (!img) img = default_art;
-			arts[position] = img;
+			arts[position] = [ img ];
 		}
 	}
 
 	class CachesManager {
 
 		constructor() {
-			is_need_init = true;
-			caches = new Array();
-			for (let i = 0; i < MAX_CACHES; i++) {
-				let c = new Cache(i);
-				caches.push(c);
-			}
+			this.lc = new Cache();
+			this.cc1 = new Cache();
+			this.cc2 = new Cache();
+			this.rc = new Cache();
 		}
 
-		initialize(pos) {
-			if (pos < 0) {
-				caches[CENTER_RIGHT].reinit(FORWARD, 0);
-			} else if (pos > handles.Count - 1) {
-				caches[CENTER_LEFT].reinit(BACKWARD, handles.Count - 1);
-			} else {
-				const tmp = Math.max(MAX_CELLS, Math.min(handles.Count - MAX_CELLS, pos));
-				caches[CENTER_LEFT].reinit(BACKWARD, tmp - 1);
-				caches[CENTER_RIGHT].reinit(FORWARD, tmp);
-			}
-			caches[0].free();
-			caches[3].free();
-			const cc1 = caches[CENTER_LEFT];
-			const cc2 = caches[CENTER_RIGHT];
-			let [ lbound, r_, l_, rbound ] = [ ...cc1.getBounds(), ...cc2.getBounds() ];
-			LOG(
-				"INITIALIZE:",
-				"{ " + lbound + " <- " + r_ + " }",
-				"{ " + l_ + " -> " + rbound + " }",
-				"pos=" + pos
-			);
-			LOG("= = = = = = = = = = = = = = = = = = = = = = = = = = = = = =");
-			if (cc1.reinit_side !== 0 && cc2.reinit_side !== 0) {
-				ASSERT(cc2.getLeftBound() - cc1.getRightBound() == 1, "Bounds Error");
-			}
-			is_need_init = false;
+		isInside(pos) {
+			const [ lb, rb ] = [ this.cc1.left_bound, this.cc2.right_bound ];
+			return pos >= lb && pos <= rb;
 		}
 
-		pushQueuesL1() {
-			while (queue_L1.length > 0) {
-				const tmp = queue_L1.shift();
-				this.proccessArt(tmp, !(queue_L1.length > 0));
+		getCacheByPosition(pos) {
+			for (let c of [ this.cc2, this.cc1 ]) {
+				let [ lb, rb ] = [ c.left_bound, c.right_bound ];
+				if (pos >= lb && pos <= rb) return c;
 			}
-		}
-
-		getActualCache(pos) {
-			let tmp;
-			tmp = caches[CENTER_RIGHT];
-			if (tmp.isInside(pos)) return tmp;
-			tmp = caches[CENTER_LEFT];
-			if (tmp.isInside(pos)) return tmp;
-			tmp = null;
-			return tmp;
+			if (pos < this.cc1.left_bound) {
+				if (this.lc.side == NONE) {
+					this.cc1.freeze();
+					this.lc.reinit(BACKWARD, this.cc1.left_bound - 1);
+				}
+				return isInsideCache(pos, this.lc);
+			}
+			if (pos > this.cc2.right_bound) {
+				if (this.rc.side == NONE) {
+					this.cc2.freeze();
+					this.rc.reinit(FORWARD, this.cc2.right_bound + 1);
+				}
+				return isInsideCache(pos, this.rc);
+			}
 		}
 
 		rotate(pos) {
-			let [ lc, cc1, cc2, rc ] = [ ...caches ];
-			let [ lbound, r_, l_, rbound ] = [ ...cc1.getBounds(), ...cc2.getBounds() ];
-			LOG(
-				"START ROTATE:",
-				"{ " + lbound + " <- " + r_ + " }",
-				"{ " + l_ + " -> " + rbound + " }",
-				"pos=" + pos
+			LOG("= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =");
+			LOG("START ROTATE",
+				"{ " + this.cc1.left_bound + " - " + this.cc1.right_bound + "}",
+				"{ " + this.cc2.left_bound + " - " + this.cc2.right_bound + "}",
+				"pos =" + pos
 			);
+			const [ lbound, rbound ] = [ this.cc1.left_bound, this.cc2.right_bound ];
 			if (pos < lbound) {
-				LOG("ROTATE BACKWARD (CENTER_LEFT)");
-				LOG("free cells: ", "cc1=" + cc1.cells, "cc2=" + cc2.cells);
-				[ lc, cc1, cc2, rc ] = [ rc, lc, cc1, cc2 ];
-				lc.free();
-				cc1.redirect(BACKWARD, cc2);
-				if (!cc1.isInside(pos)) {
-					LOG("total recache");
-					this.clearAll();
-					this.initialize(pos);
-					return;
+				[ this.lc, this.cc1, this.cc2, this.rc ] = [ this.rc, this.lc, this.cc1, this.cc2 ];
+				this.lc.free();
+				if (this.cc1.side == NONE) {
+					this.cc1.reinit(BACKWARD, this.cc2.left_bound - 1);
 				}
-				cc2.redirect(FORWARD, cc1);
-				if (!cc1.isFull()) lc.free();
-				if (!cc2.isFull()) rc.free();
-			} else if (pos > rbound) {
-				LOG("ROTATE FORWARD (CENTER_RIGHT)");
-				LOG("free cells: ", "cc1=" + cc1.cells, "cc2=" + cc2.cells);
-				[ lc, cc1, cc2, rc ] = [ cc1, cc2, rc, lc ];
-				rc.free();
-				cc2.redirect(FORWARD, cc1);
-				if (!cc2.isInside(pos)) {
-					LOG("total recache");
-					this.clearAll();
-					this.initialize(pos);
-					return;
-				}
-				cc1.redirect(BACKWARD, cc2);
-				if (!cc1.isFull()) lc.free();
-				if (!cc2.isFull()) rc.free();
-			}
-			caches = [ lc, cc1, cc2, rc ];
-			[ lbound, r_, l_, rbound ] = [ ...cc1.getBounds(), ...cc2.getBounds() ];
-			LOG(
-				"END ROTATE:",
-				"{ " + lbound + " <- " + r_ + " }",
-				"{ " + l_ + " -> " + rbound + " }",
-				"pos=" + pos
-			);
-			LOG("= = = = = = = = = = = = = = = = = = = = = = = = = = = = = =");
-			if (cc1.reinit_side !== NONE && cc2.reinit_side !== NONE) {
-				ASSERT(cc2.getLeftBound() - cc1.getRightBound() == 1, "Bounds Error");
-			}
-		}
-
-		proccessArt(pos, is_last) {
-			if (is_need_init) {
-				this.initialize(pos);
-			}
-			let c = this.getActualCache(pos);
-			if (!c) {
-				if (is_last) {
-					this.rotate(pos);
-					c = this.getActualCache(pos);
+				if (isInsideCache(pos, this.cc1)) {
+					this.cc2.redirect(FORWARD, this.cc1.right_bound + 1);
+					if (!this.cc2.is_frozen) this.rc.free();
 				} else {
-					return;
+					this.initCaches(pos);
 				}
-			}
-			const handle = handles[pos];
-			const id = evalutor_unique_id.EvalWithMetadb(handle);
-			if (c.has(id)) {
-				self.setArtL1(pos, c.createArtObject(id));
-				c.expandBounds(pos);
-			} else if (defaults.has(id)) {
-				c.expandBounds(pos);
+			} else if (pos > rbound) {
+				[ this.lc, this.cc1, this.cc2, this.rc ] = [ this.cc1, this.cc2, this.rc, this.lc ];
+				this.rc.free();
+				if (this.cc2.side == NONE) {
+					this.cc2.reinit(FORWARD, this.cc1.right_bound + 1);
+				}
+				if (isInsideCache(pos, this.cc2)) {
+					this.cc1.redirect(BACKWARD, this.cc2.left_bound - 1);
+					if (!this.cc1.is_frozen) this.lc.free();
+				} else {
+					this.initCaches(pos);
+				}
 			} else {
-				this.startArtLoader(pos, handle, id);
+				this.initCaches(pos);
+			}
+			LOG("END ROTATE",
+				"{ " + this.cc1.left_bound + " - " + this.cc1.right_bound + "}",
+				"{ " + this.cc2.left_bound + " - " + this.cc2.right_bound + "}",
+				"pos =" + pos
+			);
+			if (this.cc1.reinit_side != NONE && this.cc2.reinit_side != NONE) {
+				ASSERT(this.cc2.left_bound - this.cc1.right_bound == 1, "ASSERT Error");
 			}
 		}
 
-		startArtLoader(pos, h, id) {
-			let sending_data = {
-				type: "PROCESS",
-				handle: h, id: id,
-				position: pos, playlist: cur_playlist_index, epoch: epoch
+		loadArt(pos, id) {
+			return new Promise((resolve, reject) => {
+				if (pos < 0 || pos >= handles.Count) {
+					reject(new Error("Invalid position: " + pos));
+					return;
+				}
+				if (defaults.has(id)) {
+					resolve({ img: default_art, gen: generation });
+					return;
+				}
+				const target_cache = this.getCacheByPosition(pos);
+				const caches_to_check = [target_cache, this.cc1, this.cc2, this.lc, this.rc];
+				for (const cache of caches_to_check) {
+					if (cache && cache.hasArtObject(id)) {
+						resolve({ img: cache.createArtObject(id), gen: generation });
+						return;
+					}
+				}
+				queue.push({
+					type: "PROCESS",
+					handle: handles[pos],
+					id: id,
+					playlist: cur_playlist_index,
+					resolve: resolve,
+					reject: reject
+				});
+				if (queue.length == 1) {
+					this.sendNextTask();
+				}
+			});
+		}
+
+		processArt(pos, id, img) {
+			let cache = this.getCacheByPosition(pos);
+			if (!cache) return default_art;
+			cache.expandBounds(pos);
+			if (!img && !defaults.has(id)) {
+				defaults.set(id, true);
 			}
-			if (flyes.has(id)) {
-				flyes.get(id).push(sending_data);
-			} else {
-				flyes.set(id, [ sending_data ]);
-				art_loader.postMessage(sending_data);
+			if (defaults.has(id)) {
+				return default_art;
 			}
+			if (!cache.hasArtObject(id)) {
+				cache.setArtObject(id, img);
+			}
+			return cache.createArtObject(id);
 		}
 
 		receiveArtLoader(data) {
-			const id = data.id;
-			const appling = flyes.get(id);
-			if (!appling || data.epoch != epoch) return;
-			flyes.delete(id);
-			for (const a of appling) {
-				const c = this.getActualCache(a.position);
-				if (!c) continue;
-				if (c.has(id)) {
-					self.setArtL1(a.position, c.createArtObject(id));
-					c.expandBounds(a.position);
-				} else if (data.imageData) {
-					if (c.setArtObject(data)) {
-						self.setArtL1(a.position, c.createArtObject(id));
-					}
-				} else {
-					(!defaults.has(id)) && defaults.set(id, true);
-					c.expandBounds(a.position);
-				}
-			}
-			util.repaint();
+			const task = queue.shift();
+			if (!task) return;
+			const [ resolve, reject ] = [ task.resolve, task.reject ];
+			resolve({img: data.imageData, gen: generation});
+			this.sendNextTask();
 		}
 
-		clearAll() {
-			for (let c of caches) {
-				c.free();
+		sendNextTask() {
+			if (queue.length == 0) {
+				if (filler) filler.resume();
+				return;
 			}
-			is_need_init = true;
-			epoch++;
+			const task = queue[0];
+			art_loader.postMessage({
+				type: task.type,
+				handle: task.handle, id: task.id,
+				playlist: task.playlist
+			});
+		}
+
+		initCaches(pos) {
+			if (filler) filler.stop();
+			if (isNaN(pos)) {
+				this.cc1.free();
+				this.cc2.free();
+			} else {
+				const tmp = Math.max(MAX_CELLS, Math.min(handles.Count - MAX_CELLS, pos));
+				this.cc1.reinit(BACKWARD, tmp - 1);
+				this.cc2.reinit(FORWARD, tmp);
+			}
+			this.lc.free();
+			this.rc.free();
+			flyes.clear();
+			LOG("initialize",
+				"{ " + this.cc1.left_bound + " - " + this.cc1.right_bound + "}",
+				"{ " + this.cc2.left_bound + " - " + this.cc2.right_bound + "}",
+				"pos =" + pos
+			);
+			generation++;
 		}
 
 	}
@@ -262,143 +269,322 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 	class Cache {
 
 		constructor() {
-			this.anchor = -1;
-			this._confirmed = 0;
+			this.anchor = NaN;
+			this.confirmed = 0;
 			this.reinit_side = NONE;
 			this.cells = 0;
 			this.has_last_slot = false;
 			this.ids = new Map();
+			this.atlas = gdi.CreateImage(C_W, C_H);
+			this.last = { x: 0, y: 0 };
+			this.ice_state = false;
 			this.free();
 		}
 
-		get confirmed() {
-			return Math.max(this._confirmed - 1, 0);
+		get side() {
+			return this.reinit_side
+		}
+
+		get left_bound() {
+			if (this.reinit_side > NONE) {
+				return this.anchor;
+			} else if (this.ice_state) {
+				return clamp_pls(this.anchor - this.confirmed + 1);
+			} else {
+				return clamp_pls(this.anchor - this.confirmed - this.cells + 1);
+			}
+		}
+
+		get right_bound() {
+			if (this.reinit_side < NONE) {
+				return this.anchor;
+			} else if (this.ice_state) {
+				return clamp_pls(this.anchor + this.confirmed - 1);
+			} else {
+				return clamp_pls(this.anchor + this.confirmed + this.cells - 1);
+			}
+		}
+
+		get conservative_bounds() {
+			if (this.reinit_side > NONE) {
+				return [ this.anchor, clamp_pls(this.anchor + this.confirmed - 1) ];
+			} else if (this.reinit_side < NONE) {
+				return [ clamp_pls(this.anchor - this.confirmed + 1), this.anchor ];
+			} else {
+				return [ NaN, NaN ];
+			}
+		}
+
+		get is_frozen() {
+			return this.ice_state;
+		}
+
+		freeze() {
+			if (this.ice_state) return;
+			this.confirmed = Math.max(1, this.confirmed + this.cells);
+			this.ice_state = true;
+		}
+
+		hasArtObject(id) {
+			return this.ids.has(id);
 		}
 
 		createArtObject(id) {
-			if (!this.ids.has(id)) throw new Error("Cache data error");
-			return imgs.assignArt(this.ids.get(id), 0, 0);
+			const tmp = this.ids.get(id);
+			return imgs.assignArt(this.atlas, tmp.x, tmp.y);
 		}
 
-		setArtObject(data) {
-			const id = data.id;
-			if (this.ids.has(id)) return true;
+		setArtObject(id, img) {
 			if (this.cells > 0) {
-				this.ids.set(id, data.imageData);
+				this.drawToAtlas(id, img);
 				this.cells--;
-				this._confirmed++;
-				return true;
-			} else if (this.has_last_slot) {
-				this.ids.set(id, data.imageData);
-				this.has_last_slot = false;
-				return true;
 			}
-			return false;
+		}
+
+		redirect(dir, start) {
+			if (this.reinit_side == NONE) {
+				this.reinit(dir, start);
+			} else {
+				if (dir == NONE) {
+					this.free();
+				}
+				if (this.reinit_side > NONE) {
+					if (dir > NONE) return;
+					this.anchor = this.anchor + (
+						(dir < NONE) ? this.confirmed : 0
+					) + (
+						(this.ice_state) ? 0 : this.cells
+					) - 1
+				} else {
+					if (dir < NONE) return;
+					this.anchor = this.anchor - (
+						(dir > NONE) ? this.confirmed : 0
+					) - (
+						(this.ice_state) ? 0 : this.cells
+					) + 1
+				}
+			}
+			this.reinit_side = dir;
+		}
+
+		reinit(dir, start) {
+			this.free();
+			this.reinit_side = dir;
+			this.anchor = start;
 		}
 
 		expandBounds(pos) {
+			if (this.ice_state) return;
 			if (this.reinit_side === NONE || !handles || handles.Count === 0) return;
-			pos = Math.min(Math.max(pos, 0), handles.Count - 1);
-			if (this.isInside(pos)) {
+			if (isInsideCache(pos, this)) {
 				if (this.reinit_side > NONE) {
-					(pos > this.anchor + this._confirmed) && this._confirmed++;
+					this.confirmed++;
 				} else if (this.reinit_side < NONE) {
-					(pos < this.anchor - this._confirmed) && this._confirmed++;
+					this.confirmed++;
 				}
 			}
 		}
 
-		redirect(dir, neighborCache) {
-			if (this.reinit_side !== NONE) {
-				if (this.reinit_side === dir) return;
-				if (dir === FORWARD) {
-					this.anchor = (this.reinit_side === BACKWARD)
-						? Math.max(this.anchor - this.confirmed, 0)
-						: this.anchor;
-				} else if (dir === BACKWARD) {
-					this.anchor = (this.reinit_side === FORWARD)
-						? Math.min(this.anchor + this.confirmed, handles.Count - 1)
-						: this.anchor;
-				}
-				this.reinit_side = dir;
-				return;
+		drawToAtlas(id, img) {
+			let tmp = {
+				x: img.srcx !== undefined ? img.srcx : (img.x ? img.x : 0),
+				y: img.srcy !== undefined ? img.srcy : (img.y ? img.y : 0)
+			};
+			this.ids.set(id, { x: this.last.x, y: this.last.y });
+			let a = this.atlas;
+			let g = a.GetGraphics();
+			g.DrawImage(
+				img.img ? img.img : img,
+				this.last.x, this.last.y, SIZE_ART, SIZE_ART,
+				tmp.x, tmp.y, SIZE_ART, SIZE_ART
+			);
+			a.ReleaseGraphics(g);
+			this.last.x += SIZE_ART;
+			if (this.last.x >= C_W) {
+				this.last.y += SIZE_ART;
+				this.last.x = 0;
 			}
-			if (!neighborCache || neighborCache.reinit_side === NONE) return;
-			const startPos = (dir === FORWARD)
-				? neighborCache.anchor + neighborCache.confirmed + 1
-				: neighborCache.anchor - neighborCache.confirmed - 1;
-
-			if (startPos >= 0 && startPos < handles.Count) {
-				this.reinit_side = dir;
-				this.anchor = startPos;
-				//this._confirmed = 0;
-			}
-		}
-
-		reinit(dir, pos) {
-			this.free();
-			this.reinit_side = dir;
-			this.anchor = pos;
-		}
-
-		isInside(pos) {
-			if (this.reinit_side === NONE) return false;
-			const [lb, rb] = this.getBounds();
-			return (lb <= pos && pos <= rb);
-		}
-
-		getBounds() {
-			if (this.reinit_side === FORWARD) {
-				const right = Math.min(this.anchor + this.confirmed + this.cells, handles.Count - 1);
-				return [this.anchor, right];
-			} else if (this.reinit_side === BACKWARD) {
-				const left = Math.max(this.anchor - this.confirmed - this.cells, 0);
-				return [left, this.anchor];
-			}
-			return [-1, -1];
-		}
-
-		getLeftBound() {
-			if (this.reinit_side === FORWARD) {
-				return this.anchor;
-			} else if (this.reinit_side === BACKWARD) {
-				return Math.max(this.anchor - this.confirmed - this.cells, 0);
-			}
-			return -1;
-		}
-
-		getRightBound() {
-			if (this.reinit_side === FORWARD) {
-				return Math.min(this.anchor + this.confirmed + this.cells, handles.Count - 1);
-			} else if (this.reinit_side === BACKWARD) {
-				return this.anchor;
-			}
-			return -1;
-		}
-
-		isFull() {
-			return this.cells <= 0 && !this.has_last_slot;
-		}
-
-		has(id) {
-			return this.ids.has(id);
 		}
 
 		free() {
 			if (this.reinit_side !== NONE && arts) {
-				const [lb, rb] = this.getBounds();
+				const [ lb, rb ] = [ ...this.conservative_bounds ];
 				if (lb >= 0 && rb >= lb) {
 					arts.fill(null, lb, rb + 1);
 				}
 			}
-			this.anchor = -1;
-			this._confirmed = 0;
+			this.anchor = NaN;
+			this.confirmed = 0;
 			this.reinit_side = NONE;
+			this.cells = Math.max(MAX_CELLS, 0);
 			this.last = { x: 0, y: 0 };
-			this.cells = MAX_CELLS - 1;
-			this.has_last_slot = true;
+			this.ice_state = false;
 			this.ids = new Map();
 		}
+	}
+
+	class CacheFiller {
+
+		get DELAY_START() { return 150; }
+		get DELAY_STEP() { return 15; }
+
+		get is_can_work() {
+			return (
+				this._is_active &&
+				!this._is_paused &&
+				handles && handles.Count > 0 &&
+				queue.length === 0 &&
+				flyes.size === 0
+			);
+		}
+
+		get bounds() {
+			if (!handles || handles.Count === 0 || manager.cc1.side === NONE) {
+				return null;
+			}
+			const left = (manager.lc.side !== NONE)
+				? manager.lc.left_bound
+				: manager.cc1.left_bound - 1;
+			const right = (manager.rc.side !== NONE)
+				? manager.rc.right_bound
+				: manager.cc2.right_bound + 1;
+
+			return [ clamp_pls(left), clamp_pls(right) ];
+		}
+
+		set timer(fn_or_null) {
+			if (this._timer) {
+				this._timer();
+				this._timer = null;
+			}
+			if (fn_or_null) {
+				this._timer = fn_or_null;
+			}
+		}
+
+		constructor() {
+			this._is_active = false;
+			this._is_paused = false;
+			this._origin = NaN;
+			this._offset = 0;
+			this._dir = 1;
+			this._timer = null;
+			this._in_flight = false;
+		}
+
+		schedule(origin_pos) {
+			if (origin_pos !== undefined && !isNaN(origin_pos)) {
+				if (this._origin !== origin_pos) {
+					this._origin = origin_pos;
+					this._offset = 0;
+					this._dir = 1;
+				}
+			}
+			this._is_active = true;
+			this._is_paused = false;
+			this.timer = util.timeout(() => {
+				this.timer = null;
+				this.step();
+			}, this.DELAY_START);
+		}
+
+		pause() {
+			this._is_paused = true;
+			this.timer = null;
+		}
+
+		resume() {
+			if (!this._is_active || !this._is_paused) return;
+			this._is_paused = false;
+			if (!this._in_flight && !this._timer) {
+				this.step();
+			}
+		}
+
+		stop() {
+			this._is_active = false;
+			this._is_paused = false;
+			this._in_flight = false;
+			this._origin = NaN;
+			this._offset = 0;
+			this._dir = 1;
+			this.timer = null;
+		}
+
+		_nextCandidate(left_limit, right_limit) {
+			if (isNaN(this._origin)) {
+				this._origin = Math.floor((left_limit + right_limit) / 2);
+			}
+			const base = util.limit(left_limit, this._origin, right_limit);
+
+			while (true) {
+				const pos = base + (this._offset * this._dir);
+				const out_left = (base - this._offset) < left_limit;
+				const out_right = (base + this._offset) > right_limit;
+
+				if (out_left && out_right) return -1;
+
+				if (this._offset === 0) {
+					this._offset = 1;
+					this._dir = 1;
+				} else if (this._dir === 1) {
+					this._dir = -1;
+				} else {
+					this._dir = 1;
+					this._offset++;
+				}
+
+				if (pos >= left_limit && pos <= right_limit && !arts[pos]) {
+					return pos;
+				}
+			}
+		}
+
+		step() {
+			if (!this.is_can_work || this._in_flight) return;
+
+			const current_bounds = this.bounds;
+			if (!current_bounds) {
+				this.stop();
+				return;
+			}
+
+			const [ left_limit, right_limit ] = current_bounds;
+			const target_pos = this._nextCandidate(left_limit, right_limit);
+
+			if (target_pos < 0) {
+				this.stop();
+				return;
+			}
+
+			const id = evalutor_unique_id.EvalWithMetadb(handles[target_pos]);
+
+			this._in_flight = true;
+			manager.loadArt(target_pos, id).then((data) => {
+				this._in_flight = false;
+				if (!this._is_active || generation !== data.gen) return;
+
+				self.setArt(target_pos, manager.processArt(target_pos, id, data.img));
+
+				if (this.is_can_work) {
+					this.timer = util.timeout(() => {
+						this.timer = null;
+						this.step();
+					}, this.DELAY_STEP);
+				}
+			}).catch(() => {
+				this._in_flight = false;
+			});
+		}
+	}
+
+	function clamp_pls(pos) {
+		return Math.max(0, Math.min(handles.Count - 1, pos));
+	}
+
+	function isInsideCache(pos, c) {
+		const [lb, rb] = [ c.left_bound, c.right_bound];
+		if (pos >= lb && pos <= rb) return c;
 	}
 
 	function ASSERT(condition, text) {
@@ -412,4 +598,3 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 	const self = new Self();
 	return self;
 }
-

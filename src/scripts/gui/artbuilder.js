@@ -39,7 +39,7 @@ function processArt(data) {
 		}
 		if (mask) {
 			rsz_img.ApplyMask(mask);
-			if (!img) {
+			if (!rsz_img) {
 				return setData(data, "error", null, "Masking failed");
 			}
 		}

@@ -11,6 +11,8 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 	const FNT_DURATION = cfg.FONT_DURATION;
 	const FNT_NUMERATOR = cfg.FONT_NUMERATOR;
 	const FNT_FASTSEARCH = cfg.FONT_PLAYLISTBAR_FASTSEARCH;
+	const FNT_ICON_TEXT = cfg.FONT_ICON_TEXT;
+	const CLR_ICON_TEXT = cfg.COLOR_ICON_TEXT;
 	const CLR_CAPTION = cfg.COLOR_TILE_CAPTION;
 	const CLR_ROWS = cfg.COLOR_TILE_ROWS;
 	const CLR_DURATION = cfg.COLOR_TILE_DURATION;
@@ -170,7 +172,7 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 		}
 
 		onDraw(g) {
-			const draw_start = performance.now();
+			/* const draw_start = performance.now(); */
 			function drawTile(g, tile, index) {
 				let [ state, caption, row, duration, length, art, symbol ] = pls.getComposition(
 					index, stratum.is_smoothscroll_exec()
@@ -188,7 +190,13 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 					art.srcx, art.srcy, art.w, art.h
 				);
 				if (symbol !== undefined) {
-
+					g.GdiDrawText(
+						symbol,
+						FNT_ICON_TEXT, CLR_ICON_TEXT,
+						base_x + art.x, base_y + art.y,
+						art.w, art.h,
+						0x00000825
+					);
 				}
 				g.GdiAlphaBlend(
 					IMG_STATE.img(tile.state),
