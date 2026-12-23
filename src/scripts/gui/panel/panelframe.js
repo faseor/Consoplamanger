@@ -1,5 +1,5 @@
 function Panelframe(connector, pls, imgs, cfg, usr) {
-	
+
 	const CLR_FADE = cfg.COLOR_PANELFRAME_FADE;
 	const CLR_BACKGROUND = cfg.COLOR_PANELBAR;
 	const IMG_BORDER = imgs.IMAGE_PANELBAR_BORDER;
@@ -25,24 +25,24 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 	let mouse_tracking = null;
 	let width = 0, height = 0;
 	let prev_x = 0, prev_y = 0;
-	
+
 	class Self extends Frame {
-		
+
 		get order_indexes() { return [ 0, 3, 3 ]; }
-		
+
 		constructor() {
 			super();
 			this.pos = [ cfg.getSidebarWidth(), 0 ];
 			mouse_tracking = { x: 0, y: 0 };
 			headerbar1 = new Headerframe(pls, imgs, cfg, usr);
-			infobar = new Infoframe(pls, imgs, cfg, usr, headerbar1);
-			sortbar = new Sortframe(pls, imgs, cfg, usr, headerbar1);
-			searchbar = new Searchframe(pls, imgs, cfg, usr, headerbar1);
-			tweakbar = new Configframe(pls, imgs, cfg, usr, headerbar1);
+			infobar = new Infoframe(pls, imgs, cfg, usr, headerbar1, connector);
+			sortbar = new Sortframe(pls, imgs, cfg, usr, headerbar1, connector);
+			searchbar = new Searchframe(pls, imgs, cfg, usr, headerbar1, connector);
+			tweakbar = new Configframe(pls, imgs, cfg, usr, headerbar1, connector);
 			IMG_BORDER.pos = [ 0 - WIDTH_BORDER, 0 ];
 			connector.registerListenersOfPanelbar(eventListener);
 		}
-		
+
 		onSize(w, h) {
 			width = w, height = h;
 			if (is_visibility) {
@@ -60,7 +60,7 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 			tweakbar.onSize(w, h);
 			IMG_BORDER.size = [ WIDTH_BORDER, sortbar.h ];
 		}
-		
+
 		onUpdate() {
 			headerbar1.onUpdate();
 			infobar.onUpdate();
@@ -68,7 +68,7 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 			searchbar.onUpdate();
 			tweakbar.onUpdate();
 		}
-	
+
 		onFlush() {
 			headerbar1.onFlush();
 			infobar.onFlush();
@@ -76,7 +76,7 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 			searchbar.onFlush();
 			tweakbar.onFlush();
 		}
-		
+
 		onDraw(g) {
 			if (!is_visibility) return;
 			g.FillSolidRect(
@@ -94,13 +94,13 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 			);
 			curbar.onDraw(g);
 		}
-		
+
 		onMouseCome(x, y) {
 			if (hover_widget = wjts.$XY(x, y)) {
 				hover_widget.onEnter(x, y);
 			}
 		}
-		
+
 		onMouseOut() {
 			if (hover_widget) {
 				hover_widget.onLoose();
@@ -111,7 +111,7 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 				active_widget = null;
 			}
 		}
-		
+
 		onMouseMove(x, y) {
 			if (hover_widget) {
 				if (hover_widget.$XY(x, y)) {
@@ -129,13 +129,13 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 			mouse_tracking.x = x + this.x;
 			mouse_tracking.y = y + this.y;
 		}
-		
+
 		onPressedMouseMove(x, y) {
 			if (active_widget) {
 				active_widget.onMove(x, y);
 			}
 		}
-		
+
 		onMouseLeftButtonDown(x, y) {
 			if (hover_widget) {
 				if (hover_widget.$XY(x, y)) {
@@ -177,7 +177,7 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 				focus_widget = null;
 			}
 		}
-		
+
 		onMouseLeftButtonUp(x, y) {
 			if (active_widget) {
 				if (active_widget.$XY(x, y)) {
@@ -190,7 +190,7 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 				connector.close();
 			}
 		}
-		
+
 		onMouseWheel(s) {
 			if (curbar && !curbar.$XY(mouse_tracking.x, mouse_tracking.y)) {
 				let frm = connector.frames.$XY(mouse_tracking.x, mouse_tracking.y, 1);
@@ -199,27 +199,27 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 				}
 			}
 		}
-		
+
 		onFocusOut() {
 			if (focus_widget) {
 				focus_widget.onFocusLost();
 				focus_widget = null;
 			}
 		}
-		
+
 		onKeyCode(key) {
 			if (focus_widget && focus_widget.onKeyCode) {
 				focus_widget.onKeyCode(key);
 			}
 		}
-		
+
 		onCharCode(char) {
 			if (focus_widget && focus_widget.onChar) {
 				focus_widget.onChar(String.fromCharCode(char));
 			}
 		}
 	}
-	
+
 	function eventListener(index) {
 		if (focus_widget) {
 			focus_widget.onFocusLost();
@@ -270,7 +270,7 @@ function Panelframe(connector, pls, imgs, cfg, usr) {
 		}
 		connector.index = index_curbar;
 	}
-	
+
 	frm = new Self();
 	return frm;
 }

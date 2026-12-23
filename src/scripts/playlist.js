@@ -277,7 +277,7 @@ function Playlist(cfg, usr, imgs, Job) {
 				);
 			}
 			if (!db || i < 0 || i >= db.Count) {
-				return [ 0, "", "", "", "", DEFAULT_ART, "" ];
+				return [ 0, "", "", "", "", DEFAULT_ART, undefined ];
 			}
 			if (!compositions[i]) {
 				compositions[i] = buildComposition(i);
@@ -326,7 +326,6 @@ function Playlist(cfg, usr, imgs, Job) {
 			let last_selected = plman.GetPlaylistFocusItemIndex(db_num);
 			compositions = [];
 			abbreviations = [];
-			arts_cache.load(db_num);
 			plman.MovePlaylistSelection(db_num, delta);
 			db = plman.GetPlaylistItems(db_num);
 			if (job_search) {
@@ -339,6 +338,7 @@ function Playlist(cfg, usr, imgs, Job) {
 			key_items_visualiser[1]();
 			last_selected = util.limit(0, last_selected + delta, db.Count-1);
 			plman.SetPlaylistFocusItem(db_num, last_selected);
+			arts_cache.shift(last_selected, delta);
 			return last_selected;
 		}
 

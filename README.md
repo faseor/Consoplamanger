@@ -3,84 +3,65 @@
 </div>
 
 # Consoplamanger playlist viewer
+**Consoplamanger** is a playlist viewer for the audio player [foobar2000](https://www.foobar2000.org) that works through the JSplitter plugin. Consoplamanger is implemented as track tiles — special tiles where you can compactly place any information about a track.
 
-**_Consoplamanger_** is a playlist viewer for the audio player [foobar2000](https://www.foobar2000.org), which works through the Spider Monkey Panel plugin. Consoplamanger is implemented as a track tile - a special tile where you can compactly place any information about a track.
+Consoplamanger supports sorting, search (full or fast), multiple selection, track movement within playlists and drag'n'drop movement. Consoplamanger supports full customization — both in terms of the placement of graphical elements and color scheme. Two themes are included: dark and default(light).
 
-Consoplamanger supports sorting, search (full or fast), multiple selection, moving tracks within a playlist, and drag'n'drop. The load on the computer is small, Consoplamanger tries to minimize memory usage and CPU load. Consoplamanger supports full customization - both in terms of the placement of graphical elements and color scheme. A dark and light themes are included.
+> [!WARNING]
+>*BETA RELEASE*
 
 # Installation
+The Consoplamanger installation is done through the JSplitter package manager. Short instructions:
+1) Download and install [JSplitter](https://github.com/dima-lur/jsplitter). The 3.x.x branch is for 32-bit systems, the 4.x.x (or newer) branch is for 64-bit systems.
+2) Download the zip archive from the releases page ⏩.
+3) Customize the user interface layout to your liking.
+4) Import the Consoplamanger archive into JSplitter.
+5) In the sidebar settings, change the theme to the one you like.
+5) Enjoy.
 
-To install Consoplamanger:
-
-1) Download and install the [Spider Monkey Panel](https://www.foobar2000.org/components/view/foo_spider_monkey_panel) plugin for foobar2000. Download the plugin from the official foobar2000 repository for the 32-bit version. If you have the 64-bit version of foobar2000, then there is a version [Spider Monkey Panel](https://github.com/dima-lur/spider-monkey-panel-x64) from dima-lur, I cannot vouch for the security of this plugin, however, marc2k3 is one of the contributors. The plugin also has a lot of stars. Personally, I use this version of the plugin.
-
-2) Download Consoplamanger from the releases page. Move the consoplamanger.js file to a place where it won't get in your way (for example, to %USER_PROFILE%\scripts). Inside the archive, also choose a dark or light theme — move the configuration and images folders directly into the foobar2000 settings folder.
-
-2) Add the Spider Monkey Panel to your interface layout.
-
-3) Right-click on the Spider Monkey Panel and select Configure panel...
-
-4) In the Script Source field, select file and select the script through the file manager.
-
-5) Press OK.
-
-At first, the script loads album covers and builds a cache of tracks, which may cause some lag. Also, note that the dark theme requires special fonts - PT Sans and BankGothic Lt BT.
+Note that the dark theme requires special fonts — [PT Sans](https://fonts.google.com/specimen/PT+Sans) and [BankGothic Lt BT](https://www.onlinewebfonts.com/package/BankGothic_Lt_BT).
 
 # Usage
-
-+ Click on a tile to select a track.
-
-+ Clicking with shift or cntrl — multiple track selection.
-
-+ Click on empty space — start of track selection area.
-
-+ Start typing in the Consoplamanger window to launch a quick search of the track titles.
-
++ Click on the tile to select the track.
++ Click with shift or cntrl to select multiple tracks.
++ Clicking on a blank area will start the track selection area.
++ Start typing in the Consoplamanger window to trigger a quick search for the track titles.
 + Press Del on the keyboard to remove the selected tracks from the current playlist.
-
-+ Grab the mouse over the track tile icon to move the track to a new position. This also works when multiple tracks are selected.
-
-+ Grab the mouse over a track to initiate a drag'n'drop move.
++ Click and drag the track icon to move the track to a new position. This also works when multiple tracks are selected.
++ Click and drag the track to reposition it.
 
 The Consoplamanger control panel is on the left. There you can sort, search for tracks by patterns, and there are additional settings.
 
 # Screenshots
+![img01](.README/img01.png)
 
-![basic view](.README/img01.png)
+![img02](.README/img02.png)
 
-![multiselection](.README/img02.png)
+![img03](.README/img03.png)
 
-![side panel](.README/img03.png)
+![img04](.README/img04.png)
 
-![sort panel](.README/img04.png)
+![img05](.README/img05.png)
 
-![another sort panel](.README/img05.png)
+![img06](.README/img06.png)
 
-![search panel](.README/img06.png)
+![img07](.README/img07.png)
 
-![popup menu](.README/img07.png)
 
-![consoplamanger configurations](.README/img08.png)
+# Changelog
+- **2.0.0**:\
+The album art cache subsystem has been fixed to work with large playlists. Approximately up to 20 million tracks.\
+The smooth scrolling has been fixed. Now it uses a damping spring mechanism.\
+The ability to change the theme on the fly (the script will be restarted) has been added.
 
-![fast search](.README/img09.png)
+- **1.0.0**:\
+Release.
 
-![dark view](.README/img10.png)
+# Credits
+- foobar2000 - [Piotr Pawłowski](https://www.foobar2000.org)
+- JSplitter - [dima-lur](https://github.com/dima-lur)
+- Bugs search and test - [regor](https://github.com/regorxxx)
 
-![dark side panel](.README/img11.png)
-
-![dark sort panel](.README/img12.png)
-
-![dark search panel](.README/img13.png)
-
-![dark config panel](.README/img14.png)
-
-![dark fast search](.README/img15.png)
-
-# Problems
-
-Soft-scrolling is not very soft. If the script stops responding to the mouse, select the same playlist from the playlist selector panel - probably you deleted some playlist, and the index of the current playlist changed.
-
-# Support the author
+# Support
 
 If you’d like to support me, you can find the details on my main GitHub page.
-

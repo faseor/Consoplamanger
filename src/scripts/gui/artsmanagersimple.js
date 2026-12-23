@@ -6,6 +6,7 @@ function ArtsManagerSimple(evalutor_unique_id, default_art, imgs, evalutor_art_t
 	let albums = null;
 	let fonds = null;
 	let defaults = null;
+	let cur_playlist_index = -1
 
 	class Self {
 
@@ -24,6 +25,7 @@ function ArtsManagerSimple(evalutor_unique_id, default_art, imgs, evalutor_art_t
 		}
 
 		load(playlist_index) {
+			cur_playlist_index = playlist_index;
 			if (playlist_index > -1) {
 				handles = plman.GetPlaylistItems(playlist_index);
 			} else {
@@ -50,6 +52,12 @@ function ArtsManagerSimple(evalutor_unique_id, default_art, imgs, evalutor_art_t
 				albums.set(id, [ fond, txt])
 			}
 			return [ arts[position], symbols[position] ];
+		}
+
+		shift(start, delta) {
+			arts = new Array();
+			symbols = new Array();
+			handles = plman.GetPlaylistItems(cur_playlist_index);
 		}
 	}
 

@@ -2,7 +2,7 @@
 	"id": "{8f4b2c1a-9e3d-4b7a-a1c5-6d8e9f0b2a3c}",
 	"name": "Consoplamanger",
 	"author": "faseor",
-	"version": "1.0.0-dev",
+	"version": "2.0.0-beta",
 	"description": "Playlist Viewer",
 	"enableDragDrop": true,
 	"shouldGrabFocus": true

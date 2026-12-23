@@ -233,6 +233,22 @@ function Pictures(cfg, usr) {
 			);
 		}
 
+		get IMAGE_DROPDOWN() {
+			return buildImages(
+				"dropdown",
+				cfg.MARGIN_IMAGE_DROPDOWN, 6,
+				BUILDTYPE_VERTICAL, RESIZETYPE_VERTICAL
+			);
+		}
+
+		get IMAGE_DROPDOWN_LIST() {
+			return buildImage(
+				"dropdown_list",
+				cfg.MARGIN_IMAGE_DROPDOWN_LIST,
+				BUILDTYPE_DEFAULT, RESIZETYPE_VERTICAL
+			);
+		}
+
 		get IMAGE_TEXTBOX_DELETE() {
 			return buildImages(
 				"delete_textbox",

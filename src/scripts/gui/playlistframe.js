@@ -172,7 +172,7 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 		}
 
 		onDraw(g) {
-			/* const draw_start = performance.now(); */
+			const draw_start = performance.now();
 			function drawTile(g, tile, index) {
 				let [ state, caption, row, duration, length, art, symbol ] = pls.getComposition(
 					index, stratum.is_smoothscroll_exec()
@@ -311,7 +311,7 @@ function Playlistframe(cfg, usr, imgs, pls, bridge) {
 				p.sum_ms = 0;
 				p.max_ms = 0;
 			}
-			*/
+			//*/
 		}
 
 		onMouseCome(x, y) {

@@ -4,25 +4,22 @@ import re
 import zipfile
 from pathlib import Path
 
+# Вшитый GUID для релизной сборки (не конфликтует с dev-версией по симлинку)
+RELEASE_GUID = "8f4b2e19-6c3a-4d87-9b15-2e7a04c9d316"
+
 # Настройки путей
 ROOT_DIR = Path(__file__).resolve().parent
 SRC_DIR = ROOT_DIR / "src"
 DIST_DIR = ROOT_DIR / "dist"
 
 
-def get_package_info(package_json_path: Path) -> tuple[str, str]:
-    """Читает имя и версию пакета из package.json."""
+def get_package_data(package_json_path: Path) -> dict:
+    """Читает содержимое package.json."""
     if not package_json_path.exists():
         raise FileNotFoundError(f"Не найден файл {package_json_path}")
 
     with open(package_json_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-
-    name = data.get("name", "Consoplamanger")
-    version = data.get("version", "1.0.0")
-    # Очищаем имя от недопустимых для имени файла символов
-    safe_name = re.sub(r'[\\/*?:"<>|]', "", name).strip()
-    return safe_name, version
+        return json.load(f)
 
 
 def validate_structure(src_dir: Path):
@@ -44,35 +41,47 @@ def should_ignore(path: Path) -> bool:
 def build_package():
     validate_structure(SRC_DIR)
 
-    pkg_name, pkg_version = get_package_info(SRC_DIR / "package.json")
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    package_json_path = SRC_DIR / "package.json"
+    pkg_data = get_package_data(package_json_path)
 
-    archive_name = f"{pkg_name}-v{pkg_version}.zip"
+    pkg_name = pkg_data.get("name", "Consoplamanger")
+    pkg_version = pkg_data.get("version", "1.0.0")
+    safe_name = re.sub(r'[\\/*?:"<>|]', "", pkg_name).strip()
+
+    # Подменяем GUID в копии данных для архива (исходный файл в src не трогаем)
+    # pkg_data["id"] = RELEASE_GUID
+    modified_package_json = json.dumps(pkg_data, ensure_ascii=False, indent=2)
+
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    archive_name = f"{safe_name}-v{pkg_version}.zip"
     archive_path = DIST_DIR / archive_name
 
     print(f"Начинаем сборку пакета: {archive_name}...")
+    # print(f"Применён релизный GUID: {RELEASE_GUID}")
 
     added_files = 0
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        # Записываем обновлённый package.json из памяти
+        zf.writestr("package.json", modified_package_json)
+        added_files += 1
+
         for root, dirs, files in os.walk(SRC_DIR):
             root_path = Path(root)
-
-            # Исключаем скрытые папки на лету
             dirs[:] = [d for d in dirs if not should_ignore(root_path / d)]
 
             for file in files:
                 file_path = root_path / file
-                if should_ignore(file_path):
+
+                # Пропускаем исходный package.json, так как уже записали его версию из памяти
+                if file_path == package_json_path or should_ignore(file_path):
                     continue
 
-                # Вычисляем путь внутри архива относительно папки src/
-                # В итоге package.json и main.js окажутся в самом корне ZIP-архива
                 arcname = file_path.relative_to(SRC_DIR)
                 zf.write(file_path, arcname)
                 added_files += 1
 
     size_kb = archive_path.stat().st_size / 1024
-    print(f"Сборка успешно завершена!")
+    print("Сборка успешно завершена!")
     print(f"Файлов упаковано: {added_files}")
     print(f"Итоговый файл: {archive_path} ({size_kb:.1f} KB)")
 

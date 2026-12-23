@@ -78,14 +78,20 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 					for (let i of applying) {
 						this.setArt(i, manager.processArt(i, id, img));
 					}
-					//LOG(`Promise resolve: pos=${position + 1}, id='${id}'`);
 					util.repaint();
 				}).catch((e) => {
-					//LOG(`Promise reject: pos=${position + 1}, id='${id}', message=${e.message}` );
 				});
 			}
 			this.setArt(position);
 			return arts[position];
+		}
+
+		shift(start, delta) {
+			arts = new Array();
+			handles = plman.GetPlaylistItems(cur_playlist_index);
+			if (!(manager.isInside(start) && manager.isInside(start + delta))) {
+				manager.initCaches(NaN);
+			}
 		}
 
 		setArt(position, img) {
@@ -130,12 +136,14 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 		}
 
 		rotate(pos) {
+			/*
 			LOG("= = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =");
 			LOG("START ROTATE",
 				"{ " + this.cc1.left_bound + " - " + this.cc1.right_bound + "}",
 				"{ " + this.cc2.left_bound + " - " + this.cc2.right_bound + "}",
 				"pos =" + pos
 			);
+			*/
 			const [ lbound, rbound ] = [ this.cc1.left_bound, this.cc2.right_bound ];
 			if (pos < lbound) {
 				[ this.lc, this.cc1, this.cc2, this.rc ] = [ this.rc, this.lc, this.cc1, this.cc2 ];
@@ -164,6 +172,7 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			} else {
 				this.initCaches(pos);
 			}
+			/*
 			LOG("END ROTATE",
 				"{ " + this.cc1.left_bound + " - " + this.cc1.right_bound + "}",
 				"{ " + this.cc2.left_bound + " - " + this.cc2.right_bound + "}",
@@ -172,6 +181,7 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			if (this.cc1.reinit_side != NONE && this.cc2.reinit_side != NONE) {
 				ASSERT(this.cc2.left_bound - this.cc1.right_bound == 1, "ASSERT Error");
 			}
+			*/
 		}
 
 		loadArt(pos, id) {
@@ -256,11 +266,13 @@ function ArtsManager(evalutor_unique_id, default_art, imgs) {
 			this.lc.free();
 			this.rc.free();
 			flyes.clear();
+			/*
 			LOG("initialize",
 				"{ " + this.cc1.left_bound + " - " + this.cc1.right_bound + "}",
 				"{ " + this.cc2.left_bound + " - " + this.cc2.right_bound + "}",
 				"pos =" + pos
 			);
+			*/
 			generation++;
 		}
 

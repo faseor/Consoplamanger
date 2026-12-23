@@ -31,6 +31,8 @@ function Settings(util, usr) {
 		get COLOR_NUMBER_TEXTBOX_CARET() { return util.createGradient(colors[24][0], colors[24][1], 10, true) }
 		get COLOR_CONFIGURATION_LABEL() { return colors[25] }
 		get COLOR_CONSONANCE() { return colors[26] }
+		get COLOR_DROPDOWN_TEXT() { return colors[27] }
+		get COLOR_DROPDOWN_ITEM_HOVER() { return colors[28] }
 
 		get FONT_DEFAULT() { return fonts[0] }
 		get FONT_CAPTION() { return fonts[1] }
@@ -90,6 +92,8 @@ function Settings(util, usr) {
 		get MARGIN_IMAGE_TOGGLEBOX() { return pictures_margins[25] }
 		get MARGIN_IMAGE_TEXTBOX_DELETE() { return pictures_margins[26] }
 		get MARGIN_IMAGE_FASTSEARCH_BACKGROUND() { return pictures_margins[27] }
+		get MARGIN_IMAGE_DROPDOWN() { return pictures_margins[28] }
+		get MARGIN_IMAGE_DROPDOWN_LIST() { return pictures_margins[29] }
 
 		constructor() {
 			prepareSettings();
@@ -121,6 +125,13 @@ function Settings(util, usr) {
 
 		getNumberTextboxWidth() {
 			return settings_data.get(DATA_NUMBER_TEXTBOX_WIDTH).cache;
+		}
+
+		getDropdownWidth() {
+			return settings_data.get(DATA_DROPDOWN_WIDTH).cache;
+		}
+		getForDropdownLabelPadding() {
+			return settings_data.get(DATA_DROPDOWN_LABEL_PADDING).cache;
 		}
 
 		getAddTagButtonHeight() {
@@ -368,6 +379,8 @@ function Settings(util, usr) {
 	const DATA_BLUR_BACKGROUND_IMAGE = "blur_background_image";
 	const DATA_RESIZE_QUALITY = "resize_images_quality";
 	const DATA_RESIZE_ART_QUALITY = "resize_art_quality";
+	const DATA_DROPDOWN_WIDTH = "dropdown_width";
+	const DATA_DROPDOWN_LABEL_PADDING = "dropdown_label_padding";
 
 	let CONFIG_FILE = "consoplamanger_config.ini";
 	let self = null;
@@ -509,6 +522,15 @@ function Settings(util, usr) {
 			"0xff44DD44",
 			"0xff666666"
 		], name: "consonance"});
+		colors.push({ value: [
+			"0xff888888", // normal
+			"0xff222222", // hover
+			"0xff222222", // active
+			"0xff222222", // open normal
+			"0xff222222", // open hover
+			"0xff222222"  // open active
+		], name: "dropdown_text" });
+		colors.push({ value: "0x330088FF", name: "dropdown_item_hover" });
 		for (let i = 0; i < colors.length; i++) {
 			let color = colors[i];
 			let result = null;
@@ -540,7 +562,7 @@ function Settings(util, usr) {
 		fonts.push([ "Verdana, 11, 1", "tile_rows" ]);
 		fonts.push([ "Courier New, 11, 1", "duration" ]);
 		fonts.push([ "Courier New, 14, 0", "numerator" ]);
-		fonts.push([ "Arial, 46, 1", "icon_text" ]);
+		fonts.push([ "Arial, 16, 1", "icon_text" ]);
 		fonts.push([ "Arial, 18, 0", "scrollbar_tip" ]);
 		fonts.push([ "Arial, 20, 1", "panelbar_name" ]);
 		fonts.push([ "Verdana, 12, 0", "panelbar_info" ]);
@@ -664,6 +686,8 @@ function Settings(util, usr) {
 		pictures_margins.push([ "togglebox", 0 ]);
 		pictures_margins.push([ "delete_textbox", 0 ]);
 		pictures_margins.push([ "fastsearch_background", 0 ]);
+		pictures_margins.push([ "dropdown", 0 ]);
+		pictures_margins.push([ "dropdown_list", 0 ]);
 		if (load_data) {
 			for (let i = 0; i < pictures_margins.length; i++) {
 				let [ name, value ] = pictures_margins[i];
@@ -848,10 +872,16 @@ function Settings(util, usr) {
 			DATA_NUMBER_TEXTBOX_WIDTH,
 			new Data(
 				function () {
-					return toInt("SIDEBAR", DATA_NUMBER_TEXTBOX_WIDTH, 50);
+					return toInt("SIDEBAR", DATA_NUMBER_TEXTBOX_WIDTH, 100);
 				}
 			)
 		);
+		settings_data.set(DATA_DROPDOWN_WIDTH, new Data(function () {
+			return toInt("SIDEBAR", DATA_DROPDOWN_WIDTH, 100);
+		}));
+		settings_data.set(DATA_DROPDOWN_LABEL_PADDING, new Data(function () {
+			return toInt("SIDEBAR", DATA_DROPDOWN_LABEL_PADDING, 12, true);
+		}));
 		settings_data.set(
 			DATA_ADDTAG_BUTTON_HEIGHT,
 			new Data(

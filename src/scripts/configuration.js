@@ -97,6 +97,20 @@ function PrivateConfigurations() {
 			return caches.get(PROPERTY_24).cache;
 		}
 
+		getAvailableThemes() {
+			let rootPath = getRootPath();
+			if (!rootPath) return [this.getCurrentTheme()];
+			let folders = utils.Glob(rootPath + "*", 0x00, 0x00000010);
+			let themes = [];
+			for (let folder of folders) {
+				let name = folder.replace(/\\+$/, "").split("\\").pop();
+				if (name && name !== "." && name !== "..") {
+					themes.push(name);
+				}
+			}
+			return themes.length ? themes : [this.getCurrentTheme()];
+		}
+
 		getFPS() {
 			let result = window.GetProperty(
 				root + delimeter + "App" + delimeter + "FPS",
@@ -258,6 +272,12 @@ function PrivateConfigurations() {
 				}
 				toggleIsDrawBackgroundImage() {
 					toggleBool(PROPERTY_21);
+				}
+				setCurrentTheme(value) {
+					window.SetProperty(
+						root + delimeter + "Config" + delimeter + PROPERTY_24,
+						value.toString()
+					);
 				}
 			})();
 		}

@@ -1,5 +1,5 @@
-function Searchframe(pls, imgs, cfg, usr, header) {
-	
+function Searchframe(pls, imgs, cfg, usr, header, connector) {
+
 	const DURATION_ANIMATION_CARET = cfg.DURATION_TEXTBOX_ANIMATION_CARET;
 	const DURATION_SEARCHBOX_ANIMATION_CARET = cfg.DURATION_SEARCHBOX_ANIMATION_CARET;
 	const FNT_TEXTBOX = cfg.FONT_SEARCHPLACE;
@@ -25,7 +25,7 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 	const WIDTH_FRAME = cfg.getPanelbarWidth();
 	const WIDTH_DELETEBUTTON = FNT_TEXTBOX.Height + PADDING_TEXTBOX*2;
 	const WIDTH_ERASEBUTTON = FNT_SEARCHBOX.Height + PADDING_SEARCHBOX*2;
-	
+
 	let frm = null;
 	let wjts = null;
 	let box_search = null;
@@ -37,9 +37,9 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 	let animator_textbox_caret = null;
 	let animator_searchbox_caret = null;
 	let width = 0, height = 0;
-	
+
 	class Self extends Subframe {
-		
+
 		constructor() {
 			super();
 			this.pos = [ cfg.getSidebarWidth(), 0 ];
@@ -72,7 +72,7 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 				indix_searchbox_caret = step;
 			});
 		}
-		
+
 		onSize(w, h) {
 			width = w, height = h;
 			this.size = [
@@ -80,17 +80,17 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 				height
 			];
 		}
-		
+
 		onUpdate() {
 			searchtags.del_all();
 			btn_addtag.recalcPosition();
 		}
-		
+
 		onFlush() {
 			searchtags.del_all();
 			btn_addtag.recalcPosition();
 		}
-		
+
 		onDraw(g) {
 			header.onDraw(g);
 			g.GdiAlphaBlend(
@@ -155,8 +155,8 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 			);
 		}
 	}
-	
-	
+
+
 	class Searchbox extends Widget {
 		get txt() { return this._tb.length || this._focus ? this._tb.txt : this.DEFAULT_TEXT }
 		get focus() { return this._focus }
@@ -266,12 +266,13 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 						}
 					}
 					pls.startSearch(this._tb.full_text, places);
+					connector.close();
 					break;
 				default:
 			}
 		}
 	}
-	
+
 	class Textbox extends Widget {
 		get text() { return this._tb.txt; }
 		get focus() { return this._focus; }
@@ -367,7 +368,7 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 			];
 		}
 	}
-	
+
 	class AddTagButton extends Widget {
 		constructor(tag_height) {
 			super();
@@ -375,19 +376,19 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 			this._tag_height = tag_height;
 			this.recalcPosition();
 		}
-		
+
 		onLoose() {
 			this.state = this.STATE_NORMAL;
 		}
-		
+
 		onEnter(x, y) {
 			this.state = this.STATE_HOVER;
 		}
-		
+
 		onLeftButton(x, y) {
 			this.state = this.STATE_ACTIVE;
 		}
-		
+
 		onClick(x, y) {
 			let result = menu.activate(frm.x + x, frm.y + y);
 			if (result) {
@@ -397,7 +398,7 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 			}
 			this.state = this.STATE_NORMAL;
 		}
-		
+
 		recalcPosition() {
 			this.pos = [
 				cfg.getPanelbarWidth() - this.w - PADDING_HORIZONTAL_FRAME,
@@ -405,7 +406,7 @@ function Searchframe(pls, imgs, cfg, usr, header) {
 			];
 		}
 	}
-	
+
 	frm = new Self();
 	return frm;
 }
